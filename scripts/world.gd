@@ -1,6 +1,20 @@
 class_name World
 extends Node3D
 
+var rack_count:=1
+signal station(target:String)
+var stage:="title"
+var base:=Vector3.ZERO
+var offset:=0.0
+var closed:=Node3D.new()
+var chip:=Node3D.new()
+var key_light:DirectionalLight3D
+var persian:=false
+var tower_fans:Array[Node3D]=[]
+var accent_lamp:=OmniLight3D.new()
+var current_spec:=[]
+var travel:Tween
+var picking:=false
 signal selected(index:int)
 const INK := "162339"
 const STEEL := "425779"
@@ -51,6 +65,12 @@ func box(parent:Node3D,pos:Vector3,size:Vector3,color:String,lit:bool=false,roun
 	return obj
 
 func _ready() -> void:
+	add_child(closed)
+	add_child(chip)
+	add_child(accent_lamp)
+	accent_lamp.position=Vector3(.4,3.5,1)
+	accent_lamp.omni_range=5
+	accent_lamp.light_energy=1.5
 	add_child(room)
 	add_child(rig)
 	add_child(cam)
@@ -63,6 +83,7 @@ func _ready() -> void:
 	cam.environment.ambient_light_color=Color("b3cafc")
 	cam.environment.ambient_light_energy=0.68
 	var key:=DirectionalLight3D.new()
+	key_light=key
 	add_child(key)
 	key.rotation_degrees=Vector3(-56,-32,0)
 	key.shadow_enabled=true
@@ -79,13 +100,19 @@ func _ready() -> void:
 
 func update_camera() -> void:
 	var dir:=Vector3(sin(angle)*cos(tilt),sin(tilt),cos(angle)*cos(tilt))
-	var center:=Vector3(0,1.80,0)+pan+Vector3(cos(angle),0,-sin(angle))*cam.size*0.25
+	var center:=base+pan+Vector3(cos(angle),0,-sin(angle))*cam.size*offset
 	cam.position=center+dir*22
 	cam.look_at(center)
 
-func build_room(level:int,decor:bool) -> void:
+func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 	for child in room.get_children(): child.queue_free()
 	bars.clear()
+	rack_count=level+1
+	var accent:String=[MINT,"ff8952","b084ff"][theme]
+	accent_lamp.light_color=Color(accent)
+	desk(accent)
+	for j in servers:
+		box(room,Vector3(3.43,.36+(j%2)*.6,-.38+floori(j/2.0)*1.46),Vector3(.98,.18,.05),accent,true)
 	box(room,Vector3(0,-0.25,0),Vector3(9.2,0.44,7.2),INK)
 	for x in range(-4,5):
 		for z in range(-3,4):
@@ -98,7 +125,7 @@ func build_room(level:int,decor:bool) -> void:
 		box(room,Vector3(-4.42,y,0),Vector3(.24,.16,7.15),INK)
 		box(room,Vector3(0,y,-3.46),Vector3(9.15,.16,.24),INK)
 	box(room,Vector3(-4.28,3.64,0),Vector3(.06,.045,6.7),BLUE,true)
-	box(room,Vector3(0,3.64,-3.31),Vector3(8.7,.045,.06),MINT,true)
+	box(room,Vector3(0,3.64,-3.31),Vector3(8.7,.045,.06),accent,true)
 	# A city skyline behind the window
 	box(room,Vector3(-.4,2.4,-3.36),Vector3(4.95,1.98,.16),INK)
 	box(room,Vector3(-.4,2.4,-3.26),Vector3(4.72,1.75,.04),"4056a9",true)
@@ -147,7 +174,7 @@ func build_room(level:int,decor:bool) -> void:
 			box(room,Vector3(x,.22,z),Vector3(.32,.22,.34),AMBER)
 	box(room,Vector3(0,1.31,.12),Vector3(5.18,.3,3.78),INK)
 	box(room,Vector3(0,1.51,.12),Vector3(5.26,.16,3.86),"cf9063")
-	box(room,Vector3(0,1.33,2.02),Vector3(3.88,.04,.045),MINT,true)
+	box(room,Vector3(0,1.33,2.02),Vector3(3.88,.04,.045),accent,true)
 	box(room,Vector3(0,1.61,.44),Vector3(4.81,.05,2.68),INK)
 	box(room,Vector3(0,2,-1.52),Vector3(.22,1,.18),STEEL)
 	box(room,Vector3(0,2.59,-1.46),Vector3(3.48,1.48,.18),INK)
@@ -165,6 +192,11 @@ func assemble(b:Business,focus:int) -> void:
 	pads.clear()
 	fans.clear()
 	live=b.connected
+	for side in [-1,1]:
+		box(rig,Vector3(side*2.43,1.71,.44),Vector3(.115,.24,2.96),STEEL)
+		box(rig,Vector3(0,1.71,.44+side*1.43),Vector3(4.82,.24,.13),STEEL)
+		for j in 28: box(rig,Vector3(side*2.43,1.836,-.8+j*.091),Vector3(.078,.012,.049),INK)
+		for x in [-2.42,2.42]: box(rig,Vector3(x,1.847,.44+side*1.42),Vector3(.105,.03,.105),ICE,false,true)
 	for i in 6:
 		var pos:=Vector3((i%3-1)*1.55,1.67,-.19 if i<3 else 1.08)
 		var installed:bool=b.slots[i]>=0
@@ -181,7 +213,8 @@ func assemble(b:Business,focus:int) -> void:
 			label.font_size=38
 			label.outline_size=3
 			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			label.text="+ "+Hardware.SLOTS[i]
+			label.text=(["برد","پردازنده","گرافیک","رم","برق","خنک‌کننده"][i] if persian else Hardware.SLOTS[i])
+			label.font=preload("res://assets/Vazirmatn.ttf")
 			label.modulate=Color(MINT if i==focus else "eff6ff")
 			continue
 		match i:
@@ -214,6 +247,13 @@ func assemble(b:Business,focus:int) -> void:
 
 func _process(delta:float) -> void:
 	clock+=delta
+	if stage=="title":
+		angle=.58+.09*sin(clock*.19)
+		update_camera()
+	if chip.visible:
+		chip.rotation.y=.32*sin(clock*.55)
+		chip.position.y=2.6+.055*sin(clock*2)
+	for rotor in tower_fans: rotor.rotate_y(delta*(8.0 if running else 1.6))
 	if live:
 		for fan in fans: fan.rotate_y(delta*(14 if running else 3))
 	for i in bars.size():
@@ -222,6 +262,7 @@ func _process(delta:float) -> void:
 		bars[i].position.y=2.09+h/2
 
 func _unhandled_input(e:InputEvent) -> void:
+	if not picking: return
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			angle-=e.relative.x*.008
@@ -233,6 +274,11 @@ func _unhandled_input(e:InputEvent) -> void:
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: cam.size=maxf(4,cam.size-.7)
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: cam.size=minf(17,cam.size+.7)
 		if e.button_index==MOUSE_BUTTON_LEFT:
+			if stage=="home":
+				var target:=point_at(e.position)
+				if target: station.emit(target)
+				return
+			if stage!="open": return
 			var hit:Variant=Plane(Vector3.UP,1.8).intersects_ray(cam.project_ray_origin(e.position),cam.project_ray_normal(e.position))
 			if hit!=null:
 				for i in pads.size():
@@ -241,11 +287,120 @@ func _unhandled_input(e:InputEvent) -> void:
 	elif e is InputEventKey and e.pressed:
 		match e.keycode:
 			KEY_R:
-				angle=.62
-				tilt=.57
-				pan=Vector3.ZERO
-				cam.size=12.95
+				frame(stage,true)
 			KEY_Q: angle-=.12
 			KEY_E: angle+=.12
 			_: return
 	update_camera()
+
+func frame(target:String,reset:bool=false) -> void:
+	if stage==target and not reset: return
+	stage=target
+	room.visible=stage!="chip"
+	closed.visible=stage not in ["chip","open"]
+	rig.visible=stage=="open"
+	chip.visible=stage=="chip"
+	cam.environment.background_color=Color("0a1120" if chip.visible else "0c172a")
+	var old_size:=cam.size
+	pan=Vector3.ZERO
+	# Size, yaw, elevation, horizontal composition and subject.
+	var views:={
+		"title":[9.6,.58,.52,-.29,Vector3(0,1.72,0)],
+		"home":[10.45,.54,.55,0,Vector3(0,1.72,0)],
+		"desk":[8.7,.58,.55,.30,Vector3(0,1.82,0)],
+		"open":[6.28,.12,1.02,.31,Vector3(0,1.67,.28)],
+		"chip":[10.6,.49,.68,.30,Vector3(0,2.6,0)]}
+	var v:Array=views[stage]
+	angle=v[1]
+	tilt=v[2]
+	offset=v[3]
+	base=v[4]
+	if travel: travel.kill()
+	cam.size=v[0]
+	update_camera()
+	if is_inside_tree() and DisplayServer.get_name()!="headless":
+		travel=create_tween()
+		travel.tween_method(zoom_frame,lerpf(cam.size,old_size,.13),cam.size,.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func zoom_frame(value:float) -> void:
+	cam.size=value
+	update_camera()
+
+func desk(accent:String) -> void:
+	for c in closed.get_children(): c.queue_free()
+	tower_fans.clear()
+	# Keyboard, desk mat, mouse and ceramic mug.
+	box(closed,Vector3(-.6,1.665,.5),Vector3(3.18,.045,1.75),"263657")
+	box(closed,Vector3(-.9,1.735,.48),Vector3(1.98,.10,.77),INK)
+	for i in 14:
+		for j in 5:
+			var col:=accent if i==0 or (j==4 and i in [5,6,7,8]) else ICE
+			box(closed,Vector3(-1.79+i*.137,1.814,.20+j*.14),Vector3(.117,.052,.114),col)
+	box(closed,Vector3(.63,1.77,.51),Vector3(.33,.18,.49),ICE)
+	box(closed,Vector3(.63,1.87,.42),Vector3(.045,.035,.15),accent,true)
+	box(closed,Vector3(-1.94,1.87,-.54),Vector3(.41,.47,.41),AMBER,false,true)
+	box(closed,Vector3(-1.94,2.11,-.54),Vector3(.35,.015,.35),"422739",false,true)
+	box(closed,Vector3(-2.16,1.89,-.54),Vector3(.2,.19,.09),AMBER)
+	# Dual intake tower
+	box(closed,Vector3(1.82,2.54,.41),Vector3(1.21,1.80,1.64),"344869")
+	box(closed,Vector3(1.82,2.54,1.26),Vector3(1.15,1.76,.10),INK)
+	box(closed,Vector3(2.45,2.54,.41),Vector3(.05,1.6,1.45),"101c33")
+	for i in 9:
+		box(closed,Vector3(2.49,2.44,i*.14-.15),Vector3(.035,.76,.047),STEEL)
+	box(closed,Vector3(2.5,3.15,.4),Vector3(.04,.04,1.30),accent,true)
+	for i in 2:
+		var f:=box(closed,Vector3(1.82,2.12+i*.79,1.34),Vector3(.73,.04,.73),accent,true,true)
+		f.rotation.x=PI/2
+		var rotor:=box(f,Vector3(0,.045,0),Vector3(.65,.04,.65),INK,false,true)
+		tower_fans.append(rotor)
+		for j in 4:
+			box(rotor,Vector3(0,.045,0),Vector3(.54,.02,.065),STEEL).rotation.y=j*PI/4
+		box(rotor,Vector3(0,.07,0),Vector3(.15,.025,.15),accent,true,true)
+	for i in 8:
+		box(closed,Vector3(1.82,3.455,-.19+i*.13),Vector3(.86,.02,.06),INK)
+
+func silicon(spec:Array) -> void:
+	if current_spec==spec: return
+	current_spec=spec.duplicate()
+	for c in chip.get_children(): c.queue_free()
+	var tone:String=[AMBER,MINT,"c49bff"][spec[2]]
+	for i in 3:
+		var d:=6.35-i*.44
+		box(chip,Vector3(0,-.56+i*.14,0),Vector3(d,.11,d),[INK,tone,"145464"][i],i==1)
+	for i in 21:
+		for side in [-1,1]:
+			var x:float=(i-10)*.255
+			box(chip,Vector3(x,-.25,side*2.96),Vector3(.13,.18,.48),"e4a54b")
+			box(chip,Vector3(side*2.96,-.25,x),Vector3(.48,.18,.13),"e4a54b")
+	for i in 4:
+		for j in 18:
+			var a:=i*PI/2
+			var p:=Vector3(-2.14+j*.249,-.17,2.46).rotated(Vector3.UP,a)
+			box(chip,p,Vector3(.09,.035,.58),tone if j%4==0 else "53a9a4",j%4==0).rotation.y=a
+	box(chip,Vector3.ZERO,Vector3(4.44,.38,4.44),ICE if spec[3]==0 else "e4a54b")
+	box(chip,Vector3(0,.21,0),Vector3(4.18,.08,4.18),INK)
+	for i in 16:
+		var x:float=i%4-.5*3
+		var z:float=floori(i/4.0)-1.5
+		var on:bool=i<4*(spec[0]+1)
+		box(chip,Vector3(x,.29,z),Vector3(.90,.09,.90),tone if on else STEEL,on)
+		box(chip,Vector3(x,.355,z),Vector3(.82,.065,.82),"164756" if on else INK)
+		if on:
+			for j in range(3+spec[1]*2):
+				box(chip,Vector3(x-.29+j*.093,.40,z),Vector3(.04,.02,.59),tone,true)
+
+func point_at(point:Vector2) -> String:
+	var origin:=cam.project_ray_origin(point)
+	var dir:=cam.project_ray_normal(point)
+	var targets:={
+		"rig":AABB(Vector3(1.18,1.58,-.44),Vector3(1.28,1.97,1.77)),
+		"brief":AABB(Vector3(-1.77,1.82,-1.58),Vector3(3.54,1.58,.34)),
+		"lab":AABB(Vector3(2.7,0,-3.3),Vector3(1.45,2.88,1.46*rack_count))}
+	var closest:=INF
+	var found:=""
+	for key in targets:
+		var contact:Variant=targets[key].intersects_ray(origin,dir)
+		if contact!=null and origin.distance_to(contact)<closest:
+			found=key
+			closest=origin.distance_to(contact)
+	return found

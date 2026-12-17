@@ -1,39 +1,58 @@
-# Silicon Forge
+# Silicon Forge · 0.2.0
 
-Build a computer on your workbench, train a simulated model and sell it to your first client. Spend the proceeds on a larger studio or fabricate a more efficient processor.
+[دانلود بازی برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/latest/download/SiliconForge.exe) · [Release notes](https://github.com/Daronely/Silicon-Forge/releases/latest) · [Simulation rules](docs/simulation.md)
 
-[Download the Windows x64 game](https://github.com/Daronely/Silicon-Forge/releases/latest/download/SiliconForge.exe) · [Release notes](https://github.com/Daronely/Silicon-Forge/releases/latest) · [Simulation rules](docs/simulation.md)
+![Silicon Forge menu](docs/menu.png)
 
-![A fully assembled starter rig in the home laboratory](docs/lab.png)
+## شروع بازی
 
-## First delivery
+بازی را اجرا کن، «بازی جدید» را بزن و یکی از سه جایگاه ذخیره را انتخاب کن. برای ادامهٔ نسخهٔ قبلی، از «بارگذاری بازی» جایگاه اول را باز کن.
 
-1. Run SiliconForge.exe on Windows x64 with OpenGL 3.3 support. The portable build is unsigned. No separate data pack or account is required.
-2. Accept the brief. Select the owned part six times to fit the starter kit in order. Alternatively click a pad on the desk to choose a slot.
-3. Connect power and cooling. The default settings meet the first client's targets. Start training and deliver the finished model.
-4. Expand the lab to unlock Eco and X fabrication. New sockets need a matching CPU. Fit a stronger power supply and cooler before running a high-power GPU. Return to Brief for the next client.
+۱. در خانه روی مانیتور بزن. از بین سه پیشنهاد، سفارش اول را بپذیر. برای شروع به خرید قطعه نیاز نداری.
+
+۲. در کیس، روی قطعه‌ای که کنار آن «موجود» نوشته شده بزن. با هر نصب، جایگاه خالی بعدی انتخاب می‌شود. پس از نصب شش قطعه، برق و خنک‌کننده را وصل کن.
+
+۳. در بخش آموزش، دقت باید به حداقل سفارش برسد و زمان پاسخ باید از سقف مجاز کمتر یا با آن برابر باشد. برای قرارداد اول تنظیمات اولیه کافی است. «شروع آموزش» و سپس «تحویل مدل» را بزن.
+
+۴. با درآمد فروش، قطعه بخر یا آزمایشگاه را بزرگ کن. هر سرور می‌تواند برایت اجاره بگیرد یا آموزش مدل را سریع‌تر کند. برای تقسیم سرورها از «مرکز داده» استفاده کن.
+
+![Home lab after the first expansion](docs/lab.png)
+
+## ساخت پردازنده
+
+برای شروع هشت هسته، فرکانس ۳٫۲ گیگاهرتز، فناوری ۷ نانومتری و سوکت A را امتحان کن. بعد از ساخت، «نمایش در کیس» را بزن و پردازنده را نصب کن. سوکت باید با مادربرد هماهنگ باشد. پیش از خرید قطعات پرمصرف، ظرفیت منبع تغذیه و خنک‌کننده را بررسی کن.
+
+![Interactive CPU design](docs/chip.png)
+
+## Play in English
+
+Download SiliconForge.exe and run it on Windows x64 with OpenGL 3.3 support. This portable build is unsigned. Select **English** on the title screen. No account, backend or real machine learning is required.
+
+Start a new game, choose a slot and click the monitor. Accept the first offer and install each owned part in order. Connect power and cooling, start training with the defaults and deliver the model. Upgrade the studio to unlock server racks, hire out capacity or assign servers to training. The third offer becomes a pro job after three sales.
 
 | Control | Action |
 | --- | --- |
-| Left click | Select slots, fit parts and operate panels |
+| Left click | Open the monitor, tower or rack and use the panels |
 | Right drag or Q / E | Orbit the camera |
 | Wheel / middle drag / R | Zoom / pan / reset |
-| 1 through 4 | Brief, Rig, Train, Lab |
-| 1×, 4×, 16× during training | Change simulation speed |
+| 1 through 4 | Jobs, Train, Shop, Data center |
+| Esc / F11 | Back or pause / toggle fullscreen |
+| 1×, 4×, 16× during training | Change training speed |
 
-Progress saves after actions and every second during training. Restart to resume. On Windows the save is in `%APPDATA%\Godot\app_userdata\Silicon Forge\lab.json`. Move the file elsewhere while the game is closed to start over.
+**Save** updates the active slot. **Menu → Save as** copies the current game and switches slots. Autosaves run after actions and during training or hosting. The menu pauses both. On Windows, saves live in `%APPDATA%\Godot\app_userdata\Silicon Forge` as lab.json, lab2.json and lab3.json. Loading a v0.1 save converts slot one to schema 2. Back up the original before downgrading. Settings are separate. Fullscreen uses the desktop resolution. Windowed presets scale down when necessary to fit the available display.
 
 ## Development
 
-Open project.godot in Godot 4.7.2 stable and press F5. For command line builds install the matching official export templates first.
+Open project.godot in Godot 4.7.2 stable and press F5. Install matching official export templates for Windows builds.
 
 ```sh
 godot --headless --import
 godot --headless -s tests/run.gd
+godot --headless -s tests/layout.gd
 mkdir -p build
 godot --headless --export-release Windows build/SiliconForge.exe
 ```
 
-This first playable version has one room, two expansions, six rotating clients and three simulated tasks. Fabrication uses preset designs. One local save is supported. Training pauses while closed. Performance is fictional. Graphics use the compatibility renderer and require no dedicated GPU for computation.
+This version features a single expandable room, two racks, four rentable server slots and three fictional AI tasks. Nothing runs while the game is closed. The Windows executable was smoke-tested under Wine on Linux.
 
-Built with [Godot Engine](docs/GODOT-LICENSE.txt). See [engine and bundled library notices](https://godotengine.org/license/).
+Built with [Godot Engine](docs/GODOT-LICENSE.txt) and [Vazirmatn](docs/Vazirmatn-OFL.txt). See [engine and bundled library notices](https://godotengine.org/license/).

@@ -1,271 +1,530 @@
-extends Node3D
+extends Interface
 
-const GREEN := "57e9c4"
-const FADE := "a0b4ce"
-const WHITE := "eff6ff"
-const GOLD := "ffb477"
-var b := Business.new()
-var save_path := Save.PATH
-var world := World.new()
-var hud := CanvasLayer.new()
-var page := 0
-var slot := 0
-var speed := 1
-var notice := ""
+var b:=Business.new()
+var world:=World.new()
+var page:="menu"
+var back:="menu"
+var session:=false
+var save_id:=1
+var pending:=0
+var slot:=0
+var speed:=1
+var offer:=0
+var spec:=[1,1,1,0]
+var cpu_page:=0
 var meter:ProgressBar
 var timer:Label
-var last_save := 0.0
-var sound:=AudioStreamPlayer.new()
+var hover:Label
+var wallet:Label
+var server_timer:Label
+var last_save:=0.0
+var room_state:=[]
+var test_dir:=""
+const MENUS:=["menu","new","load","settings","save","confirm"]
+const APPS:=["brief","train","store","lab"]
 
 func _ready() -> void:
-	Save.read_into(b,save_path)
+	setup()
 	add_child(world)
-	add_child(hud)
-	add_child(sound)
-	world.build_room(b.lab,b.decor)
-	world.selected.connect(pick)
-	if b.active: page=2 if b.connected else 1
-	slot=maxi(0,b.slots.find(-1))
-	refresh()
-
-func beep(freq:float) -> void:
-	if DisplayServer.get_name()=="headless": return
-	var wav:=AudioStreamWAV.new()
-	wav.format=AudioStreamWAV.FORMAT_8_BITS
-	wav.mix_rate=22050
-	var data:=PackedByteArray()
-	for i in 2400: data.append(int(30*sin(TAU*freq*i/22050.0)*(1-i/2400.0)) & 255)
-	wav.data=data
-	sound.stream=wav
-	sound.play()
-
-func style(color:String,radius:int=9) -> StyleBoxFlat:
-	var s:=StyleBoxFlat.new()
-	s.bg_color=Color(color)
-	s.set_corner_radius_all(radius)
-	return s
-
-func panel(x:int,y:int,w:int,h:int) -> VBoxContainer:
-	var p:=Panel.new()
-	hud.add_child(p)
-	p.position=Vector2(x,y)
-	p.size=Vector2(w,h)
-	p.add_theme_stylebox_override("panel",style("162339",16))
-	var v:=VBoxContainer.new()
-	p.add_child(v)
-	v.position=Vector2(20,16)
-	v.size=Vector2(w-40,h-32)
-	v.add_theme_constant_override("separation",10)
-	return v
-
-func row(parent:Control) -> HBoxContainer:
-	var h:=HBoxContainer.new()
-	parent.add_child(h)
-	h.add_theme_constant_override("separation",7)
-	return h
-
-func label(parent:Control,msg:String,px:int=16,color:String=WHITE) -> Label:
-	var l:=Label.new()
-	l.text=msg
-	l.add_theme_font_size_override("font_size",px)
-	l.add_theme_color_override("font_color",Color(color))
-	l.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	parent.add_child(l)
-	return l
-
-func button(parent:Control,msg:String,action:Callable,primary:bool=false,tip:String="") -> Button:
-	var btn:=Button.new()
-	btn.text=msg
-	btn.tooltip_text=tip
-	btn.custom_minimum_size.y=41
-	btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size",15)
-	btn.add_theme_stylebox_override("normal",style(GREEN if primary else "263954"))
-	btn.add_theme_stylebox_override("hover",style("91ffe0" if primary else "365273"))
-	btn.add_theme_stylebox_override("pressed",style("3ab8a2"))
-	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-		btn.add_theme_color_override(state,Color("102238" if primary else WHITE))
-	parent.add_child(btn)
-	btn.pressed.connect(func()->void:
+	world.frame("title",true)
+	world.station.connect(go)
+	world.selected.connect(func(i:int)->void:
+		slot=i
+		cpu_page=0
 		notice=""
-		action.call()
-		beep(640 if notice.is_empty() else 250)
 		refresh())
-	return btn
-
-func pick(i:int) -> void:
-	slot=i
-	page=1
-	notice=""
 	refresh()
+
+func path(n:int) -> String:
+	return Save.slot(n) if test_dir.is_empty() else test_dir+str(n)+".json"
+
+func persist() -> void:
+	if session and not Save.write(b,path(save_id)): notice=tx("Save failed","ذخیره انجام نشد")
+
+func go(target:String) -> void:
+	notice=""
+	page=target
+	if page=="rig":
+		slot=maxi(0,b.slots.find(-1))
+		cpu_page=0
+	if page=="brief": offer=b.offer
+	refresh()
+
+func choose(n:int) -> void:
+	if page=="load":
+		var loaded:=Business.new()
+		if not Save.read_into(loaded,path(n)):
+			notice=tx("Cannot read this save.","این ذخیره قابل خواندن نیست.")
+			return
+		b=loaded
+	elif page=="new" or page=="save":
+		pending=n
+		if FileAccess.file_exists(path(n)):
+			back=page
+			page="confirm"
+			return
+		if page=="new": b=Business.new()
+	elif page=="confirm" and back=="new": b=Business.new()
+	session=true
+	save_id=n
+	offer=b.offer
+	spec=[1,1,1,0]
+	speed=1
+	page="home"
+	persist()
 
 func refresh() -> void:
 	for c in hud.get_children():
 		hud.remove_child(c)
 		c.queue_free()
 	meter=null
-	world.assemble(b,slot if page==1 else -1)
-	world.running=b.remaining>0
-	var bar:=row(panel(22,20,1236,78))
-	var icon:=TextureRect.new()
-	icon.texture=preload("res://assets/forge.svg")
-	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	icon.custom_minimum_size.x=46
-	bar.add_child(icon)
-	label(bar," SILICON FORGE",24)
-	label(bar,"HOME LAB   /   0%d"%(b.lab+1),15,FADE)
-	label(bar,"%02d   DELIVERED"%b.sales,15,FADE)
-	label(bar,"$ %d"%b.cash,23,GREEN)
-	button(bar,"Save",func()->void:notice="Saved locally." if Save.write(b,save_path) else "Save failed.")
-	var v:=panel(857,116,401,662)
-	var nav:=row(v)
-	for i in 4:
-		button(nav,["Brief","Rig","Train","Lab"][i],func()->void:page=i,page==i,"Shortcut %d"%(i+1))
-	v.add_child(HSeparator.new())
-	match page:
-		0: brief(v)
-		1: hardware(v)
-		2: train(v)
-		3: lab(v)
-	var foot:=panel(22,682,814,96)
-	label(foot,notice if notice else Tutorial.hint(b),18,GOLD if notice else GREEN)
-	label(foot,"Right drag   Orbit      /      Wheel   Zoom      /      Middle drag   Pan      /      R   Reset      /      1–4   Tabs",14,FADE)
-	if not Save.write(b,save_path): label(foot,"Save failed",14,GOLD)
+	timer=null
+	wallet=null
+	server_timer=null
+	var state:=[b.lab,b.decor,b.light,b.servers]
+	if state!=room_state:
+		world.build_room(b.lab,b.decor,b.light,b.servers)
+		room_state=state
+	world.key_light.shadow_enabled=prefs.shadows
+	world.persian=prefs.fa
+	world.live=b.connected
+	world.running=b.remaining>0 and page not in MENUS
+	world.picking=page in ["home","rig","chip"]
+	if page in MENUS:
+		world.frame("title")
+		menu()
+		return
+	persist()
+	var stage:="desk"
+	if page=="home": stage="home"
+	if page=="rig":
+		stage="open"
+		world.assemble(b,slot)
+	if page=="chip":
+		stage="chip"
+		world.silicon(spec)
+	world.frame(stage)
+	header()
+	if page=="home": home()
+	else:
+		var v:=panel(779,100,481,680,20)
+		if page in APPS:
+			var tabs:=row(v)
+			var names:=[tx("Jobs","سفارش"),tx("Train","آموزش"),tx("Shop","فروشگاه"),tx("Lab","مرکز داده")]
+			for i in 4: button(tabs,names[i],navigate.bind(APPS[i]),page==APPS[i],"",40,16)
+			line(v)
+		match page:
+			"brief": brief(v)
+			"train": train(v)
+			"rig": hardware(v)
+			"chip": designer(v)
+			"store": store(v)
+			"lab": lab(v)
+		var foot:=panel(20,686,738,94,15)
+		label(foot,notice if notice else guidance(),18,GOLD if notice else GREEN,true)
+		label(foot,tx("R  Reset view     /     Esc  Home     /     1–4  Monitor apps","بازنشانی دوربین R     •     خانه Esc     •     برنامه‌های مانیتور ۱ تا ۴"),15,FADE)
 
-func metric(v:Control,key:String,value:String,color:String=WHITE) -> void:
+func guidance() -> String:
+	if page=="chip":
+		return tx("Select specifications. Build the chip and fit it in the case.","مشخصات را انتخاب کن، پردازنده را بساز و در کیس نصب کن.")
+	if page=="rig" and b.result: return tx("Finish the current run before swapping parts.","پیش از تعویض قطعات، تکلیف مدل قبلی را مشخص کن.")
+	if page=="rig" and slot==1: return tx("Match socket letters. CU measures computing power.","حرف سوکت پردازنده و برد باید یکی باشد. CU یعنی توان پردازش.")
+	if page=="train" and b.active and b.connected and not b.result:
+		return tx("Green metrics meet the contract. Extra epochs may hurt accuracy.","اعداد سبز یعنی هدف تأمین شده. دورهای زیاد ممکن است دقت را کم کند.")
+	return Tutorial.hint(b,prefs.fa)
+
+func navigate(target:String) -> void:
+	page=target
+	if page=="brief": offer=b.offer
+	if page=="rig":
+		slot=maxi(0,b.slots.find(-1))
+		cpu_page=0
+
+func menu() -> void:
+	var v:=panel(40,40,455,720,32,"101e34fa")
+	var brand:=row(v)
+	brand.layout_direction=Control.LAYOUT_DIRECTION_LTR
+	var logo:=TextureRect.new()
+	logo.texture=preload("res://assets/forge.svg")
+	logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	logo.custom_minimum_size=Vector2(46,46)
+	brand.add_child(logo)
+	label(brand,"S I L I C O N   /   F O R G E",20,GREEN,true)
+	space(v,0 if session else 12)
+	if page=="menu":
+		label(v,tx("Silicon Forge","سیلیکون فورج"),47,WHITE,true)
+		label(v,tx("From a home PC to a data center","از یک رایانه خانگی تا مرکز داده"),20,FADE)
+		space(v,0 if session else 18)
+		if session:
+			button(v,tx("Resume","ادامه بازی"),navigate.bind("home"),true,"",54,20)
+			button(v,tx("Save as","ذخیره بازی"),navigate.bind("save"),false,"",49,19)
+		button(v,tx("New game","بازی جدید"),navigate.bind("new"),not session,"",54,20)
+		button(v,tx("Load game","بارگذاری بازی"),navigate.bind("load"),false,"",49,19)
+		button(v,tx("Settings","تنظیمات"),navigate.bind("settings"),false,"",49,19)
+		button(v,tx("Quit","خروج"),func()->void:
+			persist()
+			get_tree().quit(),false,"",49,19)
+		space(v,10)
+		line(v)
+		languages(v)
+		label(v,"HOME LAB     /     v0.2.0",14,FADE)
+	elif page=="settings":
+		label(v,tx("Settings","تنظیمات"),33,WHITE,true)
+		languages(v)
+		metric(v,tx("Display","نمایش"),tx("Fullscreen","تمام صفحه") if prefs.full else tx("Window","پنجره‌ای"))
+		var h:=row(v)
+		for i in 2:
+			button(h,[tx("Window","پنجره‌ای"),tx("Fullscreen","تمام صفحه")][i],func()->void:prefs.full=i==1,prefs.full==(i==1))
+		label(v,tx("Window resolution","وضوح پنجره"),17,FADE)
+		for j in 2:
+			h=row(v)
+			h.layout_direction=Control.LAYOUT_DIRECTION_LTR
+			for i in range(j*3,j*3+3):
+				var res:Vector2i=Preferences.SIZES[i]
+				button(h,"%d × %d"%[res.x,res.y],func()->void:
+					prefs.resolution=i
+					prefs.full=false,prefs.resolution==i and not prefs.full,"",40,15)
+		metric(v,tx("Sound","بلندی صدا"),"%d%%"%(prefs.volume*25))
+		h=row(v)
+		for i in 5: button(h,str(i*25),func()->void:prefs.volume=i,prefs.volume==i,"",36)
+		button(v,tx("Shadows","سایه‌ها")+"   /   "+(tx("On","روشن") if prefs.shadows else tx("Off","خاموش")),func()->void:prefs.shadows=not prefs.shadows)
+		button(v,tx("Apply and return","اعمال و بازگشت"),func()->void:
+			prefs.apply(get_window())
+			page="menu",true)
+	elif page=="confirm":
+		label(v,tx("Replace save %d?","جایگزینی ذخیره %d؟")%pending,30,GOLD,true)
+		label(v,tx("The old progress will be lost.","پیشرفت قبلی این جایگاه پاک می‌شود."),18)
+		button(v,tx("Cancel","انصراف"),navigate.bind(back),true)
+		button(v,tx("Replace","جایگزین کن"),choose.bind(pending))
+	else:
+		label(v,{"new":tx("New game","بازی جدید"),"load":tx("Load game","بارگذاری بازی"),"save":tx("Save as","ذخیره بازی")}[page],32,WHITE,true)
+		label(v,tx("Select an autosave slot","یک جایگاه برای ذخیره خودکار انتخاب کن"),17,FADE)
+		for n in range(1,4):
+			var preview:=Business.new()
+			var valid:=Save.read_into(preview,path(n))
+			var info:=tx("Empty","خالی") if not FileAccess.file_exists(path(n)) else tx("Unreadable","ناخوانا")
+			if valid: info=tx("Level %d     •     %d sales     •     $%d","سطح %d     •     %d فروش     •     %d دلار")%[preview.lab+1,preview.sales,preview.cash]
+			var btn:=button(v,tx("Slot %d","جایگاه %d")%n+"\n"+info,choose.bind(n),session and n==save_id,"",88,18)
+			if page=="load" and not valid:
+				btn.disabled=true
+				btn.modulate.a=.55
+		button(v,tx("Back","بازگشت"),navigate.bind("menu"))
+	if notice: label(v,notice,16,GOLD)
+
+func languages(v:Control) -> void:
 	var h:=row(v)
-	label(h,key,16,FADE)
-	label(h,value,17,color).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	for i in 2:
+		button(h,["English","فارسی"][i],func()->void:
+			prefs.fa=i==1
+			if page=="menu": prefs.apply(get_window()),prefs.fa==(i==1))
+
+func pause_game() -> void:
+	persist()
+	page="menu"
+
+func header() -> void:
+	var h:=row(panel(20,16,1240,70,12))
+	button(h,tx("Menu","منو"),pause_game)
+	button(h,tx("Home","خانه"),navigate.bind("home"),page=="home")
+	button(h,tx("Build","ساخت"),navigate.bind("chip"),page=="chip")
+	label(h,tx("Lab %d","سطح %d")%(b.lab+1),18,FADE).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(h,tx("%d delivered","%d فروش")%b.sales,17,WHITE).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	wallet=label(h,"$ %d"%b.cash,22,GREEN,true)
+	wallet.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(h,tx("Save","ذخیره"),func()->void:
+		notice=tx("Saved to slot %d","در جایگاه %d ذخیره شد")%save_id)
+	if page!="home":
+		button(h,tx("Close case","بستن کیس") if page=="rig" else tx("Back","بازگشت"),navigate.bind("home"))
+
+func home() -> void:
+	hover=Label.new()
+	hud.add_child(hover)
+	hover.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hover.add_theme_font_override("font",heavy)
+	hover.add_theme_font_size_override("font_size",17)
+	hover.add_theme_color_override("font_color",Color(GREEN))
+	var tag:=style("0a192ef0",9,GREEN)
+	tag.content_margin_left=14
+	tag.content_margin_right=14
+	tag.content_margin_top=5
+	tag.content_margin_bottom=5
+	hover.add_theme_stylebox_override("normal",tag)
+	hover.hide()
+	var v:=panel(100,662,1080,120,15)
+	var h:=row(v)
+	button(h,tx("Monitor","مانیتور"),navigate.bind("brief"),true)
+	button(h,tx("Open case","باز کردن کیس"),navigate.bind("rig"))
+	button(h,tx("Shop","فروشگاه"),navigate.bind("store"))
+	button(h,tx("Training","آموزش مدل"),navigate.bind("train"))
+	button(h,tx("Data center","مرکز داده"),navigate.bind("lab"))
+	h=row(v)
+	label(h,notice if notice else Tutorial.hint(b,prefs.fa),17,GOLD if notice else WHITE)
+	label(h,tx("Right drag to orbit   •   Wheel to zoom   •   R to reset","چرخش با کلیک راست و کشیدن   •   زوم با چرخ ماوس   •   بازنشانی R"),14,FADE).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+
+func names() -> Array:
+	return ["مادربرد","پردازنده","گرافیک","رم","منبع تغذیه","خنک‌کننده"] if prefs.fa else Hardware.SLOTS
+
+func task_name(index:int) -> String:
+	return ["پیش‌بینی تقاضا","دسته‌بندی متن","تشخیص تصویر"][index] if prefs.fa else Training.TASKS[index]
+
+func explain(issue:String) -> String:
+	if not prefs.fa or issue.is_empty(): return issue
+	var messages:={
+		"Fill":"ابتدا هر شش قطعه را نصب کن.",
+		"CPU":"سوکت مادربرد و پردازنده باید یکی باشد.",
+		"Power":"توان برق کافی نیست. منبع تغذیه قوی‌تر نصب کن.",
+		"Thermal":"گرما بیش از حد است. خنک‌کننده قوی‌تر نصب کن.",
+		"Finish":"ابتدا نتیجه آموزش را تحویل بده یا حذف کن.",
+		"Complete":"اول یک مدل بفروش.",
+		"Expand":"ابتدا مرکز داده را ارتقا بده.",
+		"Keep":"برای آموزش باید حداقل %d دلار نگه داری."%b.reserve(),
+		"Fit":"اول مادربرد با سوکت مناسب نصب کن.",
+		"Insufficient RAM":"رم کافی نیست. مدل یا داده را کوچک‌تر کن.",
+		"Insufficient":"موجودی کافی نیست. %d دلار برای آموزش کنار بگذار."%b.reserve(),
+		"Reserve":"برای آموزش موفق باید %d دلار نگه داری."%b.reserve(),
+		"Already":"این قطعه را داری.",
+		"Deliver":"اول دو سفارش تحویل بده."}
+	for k in messages:
+		if issue.begins_with(k): return messages[k]
+	return "شرایط انجام این کار فراهم نیست."
 
 func brief(v:Control) -> void:
-	var j:=b.job()
-	label(v,"CONTRACT    /    %03d"% (b.sales+1),14,GREEN)
-	label(v,j.client,29)
-	label(v,Training.TASKS[j.task],19,FADE)
-	var desc:=["Forecast inventory from weekly orders.","Route customer mail to the right team.","Sort optical parts by surface finish."]
-	var copy:=label(v,desc[j.task],16)
-	copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(HSeparator.new())
-	metric(v,"Validation accuracy","≥ %d%%"%j.target)
-	metric(v,"Inference latency","≤ %d ms"%j.limit)
-	metric(v,"Delivery payout","$%d"%j.reward,GREEN)
-	v.add_child(HSeparator.new())
-	label(v,"WORKFLOW",14,FADE)
+	label(v,tx("Client inbox","سفارش‌های مشتریان"),26,WHITE,true)
+	if not b.active:
+		var h:=row(v)
+		for i in 3:
+			button(h,tx("Offer %d","پیشنهاد %d")%(i+1),func()->void:offer=i,offer==i)
+	var j:=b.contract(offer)
+	if offer==2 and b.sales>=3:
+		label(v,tx("Pro tier   /   Try 24 GB and a faster GPU","سطح حرفه‌ای   /   رم ۲۴ و گرافیک قوی‌تر پیشنهاد می‌شود"),16,GOLD)
+	label(v,j.client,22,GREEN,true)
+	label(v,task_name(j.task),20)
+	var desc:=[tx("Predict next week's orders.","تعداد سفارش‌های هفته بعد را تخمین بزن."),tx("Route messages to the right team.","پیام‌ها را بر اساس موضوع به تیم درست بفرست."),tx("Detect flawed lenses from photos.","از روی عکس، لنزهای معیوب را پیدا کن.")]
+	label(v,desc[j.task],16,FADE)
+	line(v)
+	metric(v,tx("Minimum accuracy","حداقل دقت"),"%d%%"%j.target)
+	metric(v,tx("Maximum latency","حداکثر زمان پاسخ"),tx("%d ms","%d میلی‌ثانیه")%j.limit)
+	metric(v,tx("Revenue","مبلغ قرارداد"),"$%d"%j.reward,GREEN)
+	line(v)
+	if b.active:
+		button(v,tx("Train model","آموزش مدل") if b.connected else tx("Open case","باز کردن کیس"),navigate.bind("train" if b.connected else "rig"),true)
+		if b.result.is_empty(): button(v,tx("Return contract","بازگرداندن سفارش"),func()->void:b.active=false)
+	else:
+		button(v,tx("Accept contract","پذیرش سفارش"),func()->void:
+			b.active=true
+			b.offer=offer
+			navigate("train" if b.connected else "rig"),true)
+	label(v,tx("All metrics are simulated.","همه اعداد بازی شبیه‌سازی شده‌اند."),15,FADE)
+
+func designer(v:Control) -> void:
+	label(v,tx("CPU workshop","کارگاه ساخت پردازنده"),26,WHITE,true)
+	var p:=Hardware.design(spec)
+	var fields:=[tx("Cores","تعداد هسته"),tx("Clock","فرکانس"),tx("Process","فناوری ساخت"),tx("Socket","سوکت")]
+	var options:=[["4","8","12","16"],["2.4 GHz","3.2 GHz","4.0 GHz"],["14 nm","7 nm","5 nm"],["A","B"]]
 	for i in 4:
-		var done:bool=[b.active,b.connected,not b.result.is_empty() and b.remaining==0,false][i]
-		label(v,("OK   " if done else "0%d    "%(i+1))+["Accept client brief","Assemble and connect PC","Train and evaluate","Deliver model"][i],16,GREEN if done else WHITE)
-	button(v,("Open training" if b.connected else "Open workbench") if b.active else "Accept contract",func()->void:
-		b.active=true
-		page=2 if b.connected else 1,true)
-	label(v,"All performance values are simulated.",14,FADE)
+		var h:=row(v)
+		label(h,fields[i],16,FADE).custom_minimum_size.x=110
+		for k in options[i].size():
+			button(h,options[i][k],func()->void:spec[i]=k,spec[i]==k,"",43,16)
+	line(v)
+	metric(v,tx("Design","طرح"),p.title,GREEN)
+	metric(v,tx("Compute units","توان پردازش"),str(p.compute))
+	metric(v,tx("Power draw","مصرف برق"),"%d W"%p.watts)
+	metric(v,tx("Heat","گرما"),str(p.heat))
+	metric(v,tx("Fabrication","هزینه ساخت"),"$%d"%p.price,GOLD)
+	line(v)
+	label(v,tx("More cores raise throughput. Higher clocks run hotter.","هسته بیشتر سرعت را بالا می‌برد. فرکانس بالا گرما می‌سازد."),16,FADE)
+	label(v,tx("Smaller nodes save power. Socket B needs Birch.","فناوری ریزتر برق کمتری می‌خواهد. سوکت B نیاز به برد Birch دارد."),15,FADE)
+	if b.hardware.designs.has(spec):
+		button(v,tx("Find in case","نمایش در کیس"),show_design,true)
+	else:
+		button(v,tx("Fabricate for $%d","ساخت با %d دلار")%p.price,func()->void:
+			notice=explain(b.fabricate(spec))
+			if notice.is_empty(): notice=tx("CPU built. Install it in the case.","پردازنده ساخته شد. آن را در کیس نصب کن."),true)
+	button(v,tx("Open case","باز کردن کیس"),navigate.bind("rig"))
+
+func show_design() -> void:
+	page="rig"
+	slot=1
+	cpu_page=b.hardware.designs.find(spec)+1
 
 func install(tier:int) -> void:
-	notice=b.fit(slot,tier)
-	if notice.is_empty() and b.slots.has(-1): slot=b.slots.find(-1)
+	notice=explain(b.fit(slot,tier))
+	if notice.is_empty():
+		cpu_page=0
+		if b.slots.has(-1): slot=b.slots.find(-1)
+		if slot==1 and b.hardware.designs: cpu_page=b.hardware.designs.size()
+
+func details(i:int,p:Part) -> String:
+	return [tx("Socket ","سوکت ")+p.bus,"%s  •  %d CU  •  %d W"%[p.bus,p.compute,p.watts],"%d CU  •  %d W"%[p.compute,p.watts],"%d GB"%p.memory,"%d W"%p.capacity,tx("%d heat","%d گرما")%p.capacity][i]
 
 func hardware(v:Control) -> void:
 	var t:=b.hardware.totals(b.slots)
-	label(v,"WORKBENCH    /    %d OF 6"%(6-b.slots.count(-1)),14,GREEN)
-	for r in 2:
+	metric(v,tx("Inside the case","داخل کیس"),"%d / 6"%(6-b.slots.count(-1)),GREEN)
+	for j in 2:
 		var h:=row(v)
-		for i in range(r*3,r*3+3):
-			var title:String="Empty" if b.slots[i]<0 else b.hardware.part(i,b.slots[i]).title
-			var btn:=button(h,Hardware.SLOTS[i]+"\n"+title,func()->void:slot=i,i==slot)
-			btn.custom_minimum_size.y=56
-	metric(v,"Power draw","%d / %d W"%[t.watts,t.power],GOLD if t.watts>t.power else GREEN)
-	metric(v,"Thermal load","%d / %d"%[t.heat,t.cooling],GOLD if t.heat>t.cooling else GREEN)
-	v.add_child(HSeparator.new())
-	label(v,Hardware.SLOTS[slot].to_upper()+"    /    SELECT PART",14,FADE)
-	for tier in 4:
-		if tier>0 and b.sales==0: break
-		if tier>1 and (b.lab==0 or slot not in [1,2]): break
+		for i in range(j*3,j*3+3):
+			var part_name:=tx("Empty","خالی") if b.slots[i]<0 else b.hardware.part(i,b.slots[i]).title
+			button(h,names()[i]+"\n"+part_name,func()->void:
+				slot=i
+				cpu_page=0,i==slot,"",60,15)
+	metric(v,tx("Power","مصرف برق"),"%d / %d W"%[t.watts,t.power],GOLD if t.watts>t.power else GREEN)
+	metric(v,tx("Heat","گرما"),"%d / %d"%[t.heat,t.cooling],GOLD if t.heat>t.cooling else GREEN)
+	line(v)
+	label(v,tx("Install   /   ","نصب   /   ")+names()[slot],19,WHITE,true)
+	if slot==1 and b.hardware.designs:
+		var h:=row(v)
+		var count:=b.hardware.designs.size()+1
+		button(h,tx("Prev","قبلی"),func()->void:cpu_page=posmod(cpu_page-1,count))
+		label(h,tx("Stock","آماده") if cpu_page==0 else tx("Design %d","طرح %d")%cpu_page,16,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		button(h,tx("Next","بعدی"),func()->void:cpu_page=(cpu_page+1)%count)
+	var tiers:=[0]
+	if b.sales: tiers.append(1)
+	if slot==2 and b.lab: tiers.append_array([2,3])
+	if slot==1 and cpu_page>0: tiers=[cpu_page+3]
+	if slot==1 and cpu_page==0 and b.lab: tiers.append_array([2,3])
+	for tier in tiers:
 		var p:=b.hardware.part(slot,tier)
-		var price:String="Owned" if slot+6*tier in b.owned else "$%d"%p.price
-		var stat:String=["Socket "+p.bus,"%s • %d CU"%[p.bus,p.compute],"%d CU"%p.compute,"%d GB"%p.memory,"%d W"%p.capacity,"%d heat"%p.capacity][slot]
-		button(v,("Make " if tier>1 else "")+p.title+"   /   "+stat+"    •    "+price,install.bind(tier),false,"%s   •   %d W   •   %d heat   •   %d bandwidth"%[p.bus,p.watts,p.heat,p.bandwidth])
-	if not b.sales: label(v,"Advanced parts unlock after delivery 01.",15,FADE)
-	button(v,"Connect power & cooling",func()->void:
-		notice=b.plug()
-		if not notice: page=2,true)
+		var price:=tx("Owned","موجود") if slot+6*tier in b.owned else "$%d"%p.price
+		button(v,p.title+"    /    "+details(slot,p)+"    •    "+price,install.bind(tier),false,tx("Heat %d","گرما %d")%p.heat,38,15)
+	if slot==1 and cpu_page>0:
+		var p:=b.hardware.part(1,cpu_page+3)
+		metric(v,tx("Required socket","سوکت مورد نیاز"),p.bus)
+		metric(v,tx("Heat","گرمای پردازنده"),str(p.heat))
+	if not b.sales: label(v,tx("Better parts unlock after your first sale.","بعد از اولین فروش، قطعات بهتر در دسترس‌اند."),15,FADE)
+	button(v,tx("Connect power and cooling","اتصال برق و خنک‌کننده"),func()->void:
+		notice=explain(b.plug())
+		if not notice: navigate("train" if b.active else "brief"),true)
+
+func store(v:Control) -> void:
+	label(v,tx("Hardware store","فروشگاه قطعات"),25,WHITE,true)
+	label(v,tx("Purchases go to the case inventory.","قطعه خریداری‌شده را در کیس نصب کن."),16,FADE)
+	for i in 6:
+		var p:=b.hardware.part(i,1)
+		var price:=tx("Owned","موجود") if b.owned.has(i+6) else "$%d"%p.price
+		button(v,names()[i]+"   /   "+p.title+"   •   "+details(i,p)+"    "+price,func()->void:
+			notice=explain(b.buy(i))
+			if not notice: notice=tx("Added to your collection.","به فهرست قطعات اضافه شد."),false,"",44,16)
+	label(v,tx("Sell once to unlock the store.","با اولین فروش، فروشگاه باز می‌شود.") if not b.sales else tx("Keep $%d for training.","برای آموزش %d دلار کنار بگذار.")%b.reserve(),16,GOLD)
+	button(v,tx("Install in case","نصب در کیس"),navigate.bind("rig"),true)
+	button(v,tx("Design a CPU","طراحی پردازنده"),navigate.bind("chip"))
+
+func lab(v:Control) -> void:
+	label(v,tx("Data center","مرکز داده"),26,WHITE,true)
+	metric(v,tx("Training multiplier","سرعت آموزش"),"%.2f×"%b.multiplier(),GREEN)
+	metric(v,tx("Installed servers","سرورهای نصب‌شده"),"%d / %d"%[b.servers,b.lab*2])
+	metric(v,tx("Hosting income to date","کل درآمد میزبانی"),"$%d"%b.earnings)
+	server_timer=label(v,"",16,GOLD)
+	if b.lab<2:
+		button(v,tx("Expand lab   /   $200","گسترش آزمایشگاه   /   ۲۰۰ دلار"),func()->void:
+			if not b.upgrade(): notice=tx("Sell once and keep $%d.","یک فروش و حداقل %d دلار لازم است.")%(200+b.reserve()),true)
+	if not b.servers: label(v,tx("Each rack adds two server slots and +0.5× speed.","هر رک دو جای سرور دارد و سرعت را نیم واحد بالا می‌برد."),16,FADE)
+	button(v,tx("Buy rental server   /   $250","خرید سرور اجاره‌ای   /   ۲۵۰ دلار"),func()->void:notice=explain(b.add_server()))
+	if b.servers:
+		var allocation:=row(v)
+		label(allocation,tx("Training servers","سرورهای آموزش"),16,FADE)
+		for i in b.servers+1:
+			button(allocation,str(i),func()->void:b.workers=i,b.workers==i,"",36,15)
+		label(v,tx("Each worker adds 0.75× speed instead of $12 rent.","هر سرور آموزش، به‌جای اجاره ۱۲ دلاری، سرعت را ۰٫۷۵ بالا می‌برد."),15,FADE)
+	else: label(v,tx("Hosting pays $12 per server every 20 seconds.","هر سرور در هر ۲۰ ثانیه بازی، ۱۲ دلار درآمد دارد."),16,FADE)
+	line(v)
+	label(v,tx("Studio lighting","نور اتاق"),18)
+	var h:=row(v)
+	for i in 3:
+		button(h,[tx("Mint","نعنایی"),tx("Amber","کهربایی"),tx("Violet","بنفش")][i],func()->void:b.light=i,b.light==i)
+	if b.lab: button(v,tx("Toggle plants","نمایش یا حذف گیاهان"),func()->void:b.decor=not b.decor)
+	button(v,tx("Client inbox","سفارش‌های مشتریان"),navigate.bind("brief"))
 
 func train(v:Control) -> void:
 	var j:=b.job()
-	label(v,"SIMULATION    /    "+Training.TASKS[j.task].to_upper(),14,GREEN)
+	label(v,tx("Training   /   ","آموزش   /   ")+task_name(j.task),22,WHITE,true)
 	if not b.active or not b.connected:
-		label(v,"Connect the rig." if b.active else "Accept a contract first.",20)
-		button(v,"Back to setup",func()->void:page=1 if b.active else 0,true)
+		label(v,tx("Connect your rig first.","ابتدا برق و خنک‌کننده را وصل کن.") if b.active else tx("Choose a client first.","ابتدا یک سفارش بپذیر."),18)
+		button(v,tx("Open case","باز کردن کیس") if b.active else tx("View jobs","مشاهده سفارش‌ها"),navigate.bind("rig" if b.active else "brief"),true)
 		return
 	var r:=b.forecast() if b.result.is_empty() else b.result
 	if b.result.is_empty():
-		var names:=["Records","Data quality","Model","Epochs"]
-		var options:=[["10k","20k","30k"],["Raw","Clean","Curated"],["Micro","Base","Large"],["2","4","6","8"]]
+		var fields:=[tx("Records","تعداد نمونه"),tx("Quality","کیفیت داده"),tx("Model","اندازه مدل"),tx("Epochs","دور آموزش")]
+		var options:=[["10k","20k","30k"],[tx("Raw","خام"),tx("Clean","پاک"),tx("Curated","منتخب")],[tx("Micro","کوچک"),tx("Base","متوسط"),tx("Large","بزرگ")],["2","4","6","8"]]
 		for i in 4:
 			var h:=row(v)
-			label(h,names[i],15,FADE).custom_minimum_size.x=109
-			for k in 3+(1 if i==3 else 0):
-				var value:=k if i<3 else 2*(k+1)
-				button(h,options[i][k],func()->void:b.cfg[i]=value,b.cfg[i]==value)
+			label(h,fields[i],16,FADE).custom_minimum_size.x=102
+			for k in options[i].size():
+				var value:int=k if i<3 else 2*(k+1)
+				button(h,options[i][k],func()->void:b.cfg[i]=value,b.cfg[i]==value,"",38,16)
 		var ram:int=b.hardware.totals(b.slots).memory
-		metric(v,"Memory","%d / %d GB"%[r.memory,ram],GOLD if r.memory>ram else WHITE)
-		metric(v,"Duration","%d s"%r.duration)
-		label(v,"FORECAST",14,FADE)
+		metric(v,tx("Memory","حافظه"),"%d / %d GB"%[r.memory,ram],GOLD if r.memory>ram else WHITE)
+		metric(v,tx("Time at 1×","زمان در سرعت عادی"),tx("%d s","%d ثانیه")%ceili(r.duration/b.multiplier()))
+		line(v)
 	elif b.remaining>0:
-		timer=label(v,"Training…",25)
+		timer=label(v,"",23,GREEN)
 		meter=ProgressBar.new()
-		meter.custom_minimum_size.y=28
+		meter.custom_minimum_size.y=32
+		meter.add_theme_stylebox_override("fill",style("188f80"))
 		v.add_child(meter)
 		var h:=row(v)
 		for rate in [1,4,16]:
 			button(h,"%d×"%rate,func()->void:speed=rate,speed==rate)
+		label(v,tx("You can leave this screen while training.","هنگام آموزش می‌توانی به خانه یا کارگاه بروی."),17,FADE)
 		return
 	else:
-		label(v,"Ready to ship" if r.pass else "Target missed",26,GREEN if r.pass else GOLD)
-	metric(v,"Accuracy","%d%%  /  ≥ %d%%"%[r.accuracy,j.target],GREEN if r.accuracy>=j.target else GOLD)
-	metric(v,"Latency","%d  /  ≤ %d ms"%[r.latency,j.limit],GREEN if r.latency<=j.limit else GOLD)
-	metric(v,"Energy + data","$%d + $%d"%[r.cost-b.cfg[1]*12,b.cfg[1]*12])
-	metric(v,"Run profit","$%d"%((j.reward if r.pass else 0)-r.cost))
+		label(v,tx("Ready to ship","آماده تحویل") if r.pass else tx("Targets missed","هدف‌ها تأمین نشد"),24,GREEN if r.pass else GOLD)
+	metric(v,tx("Accuracy / minimum","دقت و حداقل هدف"),"%d%%   /   %d%%"%[r.accuracy,j.target],GREEN if r.accuracy>=j.target else GOLD)
+	metric(v,tx("Latency / maximum","زمان پاسخ و حداکثر مجاز"),"%d   /   %d ms"%[r.latency,j.limit],GREEN if r.latency<=j.limit else GOLD)
+	metric(v,tx("Power + data","برق و داده"),"$%d + $%d"%[r.cost-b.cfg[1]*12,b.cfg[1]*12])
+	metric(v,tx("Expected profit","سود این آموزش"),"$%d"%((j.reward if r.pass else 0)-r.cost))
 	if not b.result:
-		button(v,"Start training    /    $%d"%r.cost,func()->void:notice=b.start(),true)
+		button(v,tx("Start training   /   $%d","شروع آموزش   /   %d دلار")%r.cost,func()->void:notice=explain(b.start()),true)
 	elif r.pass:
-		button(v,"Deliver model    +$%d"%j.reward,func()->void:
-			if b.sell(): page=3,true)
+		button(v,tx("Deliver model   +$%d","تحویل مدل و دریافت %d دلار")%j.reward,func()->void:
+			if b.sell():
+				page="lab"
+				notice=tx("Delivered!  +$%d","سفارش تحویل شد. درآمد %d دلار")%j.reward,true)
 	else:
-		button(v,"Discard and retune",func()->void:b.result={},true)
-
-func lab(v:Control) -> void:
-	label(v,"LABORATORY    /    LEVEL %d"%(b.lab+1),14,GREEN)
-	label(v,"Studio expansion",25)
-	label(v,"01    Deliver a model to unlock new parts.\n02    Add a rack and fabricate CPU & GPU.\n03    Add a second rack for faster runs.",15,FADE)
-	if b.lab<2:
-		button(v,"Expand lab    /    $200",func()->void:
-			if b.upgrade(): world.build_room(b.lab,b.decor)
-			else: notice="Make a sale and keep at least $%d."%(200+b.reserve()),true)
-	if b.lab>0:
-		button(v,"Remove plants" if b.decor else "Add plants",func()->void:
-			b.decor=not b.decor
-			world.build_room(b.lab,b.decor))
-	v.add_child(HSeparator.new())
-	metric(v,"Training speed","%.1f×"%(1.0+b.lab*.5))
-	metric(v,"Chip fabrication","Unlocked" if b.lab else "Locked")
-	button(v,"View next brief" if not b.active else "Current brief",func()->void:page=0)
+		label(v,tx("Try cleaner data or a smaller model.","داده بهتر یا مدل کوچک‌تر را امتحان کن."),17,FADE)
+		button(v,tx("Discard and retune","حذف نتیجه و تنظیم دوباره"),func()->void:b.result={},true)
 
 func _process(delta:float) -> void:
-	if b.remaining<=0: return
-	b.advance(delta*speed*(1.0+b.lab*.5))
-	if meter:
-		timer.text="Training   /   %d s left"%ceili(b.remaining)
-		meter.value=100*(1-b.remaining/b.result.duration)
+	if not session or page in MENUS: return
+	if page=="home":
+		var mouse:=get_viewport().get_mouse_position()
+		var hit:=world.point_at(mouse) if mouse.y>90 and mouse.y<656 else ""
+		hover.visible=not hit.is_empty()
+		if hover.visible:
+			hover.text={"brief":tx("Monitor","مانیتور"),"lab":tx("Data center","مرکز داده"),"rig":tx("Open case","باز کردن کیس")}[hit]
+			hover.position=Vector2(minf(1110,mouse.x+16),mouse.y-40)
+	var paid:=b.host(delta)
+	if paid and wallet: wallet.text="$ %d"%b.cash
+	if server_timer:
+		server_timer.text=tx("Next payout in %d s   /   $%d","پرداخت بعدی تا %d ثانیه دیگر   /   %d دلار")%[ceili(20-b.income_clock),(b.servers-b.workers)*12] if b.servers else tx("No active servers","سرور فعالی نداری")
 	last_save+=delta
-	if last_save>=1:
-		Save.write(b,save_path)
+	if paid or (last_save>=1 and (b.servers or b.remaining>0)):
+		persist()
 		last_save=0
+	if b.remaining<=0: return
+	b.advance(delta*speed*(b.multiplier()))
+	if meter:
+		timer.text=tx("Training   /   %d s left","در حال آموزش   /   %d ثانیه مانده")%ceili(b.remaining/(speed*b.multiplier()))
+		meter.value=100*(1-b.remaining/b.result.duration)
 	if b.remaining==0:
 		beep(990)
-		page=2
+		notice=tx("Training finished. Open Train for results.","آموزش تمام شد. نتیجه را در بخش آموزش ببین.")
 		refresh()
 
+func _notification(what:int) -> void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST: persist()
+
 func _unhandled_key_input(e:InputEvent) -> void:
-	if e is InputEventKey and e.pressed and e.keycode>=KEY_1 and e.keycode<=KEY_4:
-		page=e.keycode-KEY_1
-		notice=""
+	if not e is InputEventKey or not e.pressed or e.echo: return
+	if e.keycode==KEY_F11:
+		prefs.full=not prefs.full
+		prefs.apply(get_window())
 		refresh()
+	elif e.keycode==KEY_ESCAPE:
+		if page=="settings": prefs=Preferences.new()
+		if page=="home": persist()
+		if page=="menu" and session: go("home")
+		elif page in MENUS or page=="home": go("menu")
+		else: go("home")
+	elif page not in MENUS and e.keycode>=KEY_1 and e.keycode<=KEY_4:
+		go(APPS[e.keycode-KEY_1])

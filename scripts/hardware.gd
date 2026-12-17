@@ -9,6 +9,7 @@ func _init() -> void:
 		parts.append(load("res://resources/part%d.tres" % i))
 
 func part(slot:int, tier:int) -> Part:
+	if slot==1 and tier>=4: return design(designs[tier-4])
 	var p := parts[slot + 6 * mini(1,tier)]
 	if tier < 2:
 		return p
@@ -40,3 +41,19 @@ func check(slots:Array) -> String:
 	if t.watts > t.power: return "Power overload. Fit a larger PSU."
 	if t.heat > t.cooling: return "Thermal limit. Upgrade cooling."
 	return ""
+
+var designs:Array=[]
+
+static func design(spec:Array) -> Part:
+	var p:=Part.new()
+	var cores:int=[4,8,12,16][spec[0]]
+	var clock:float=[2.4,3.2,4.0][spec[1]]
+	var node:int=[14,7,5][spec[2]]
+	p.bus="A" if spec[3]==0 else "B"
+	p.title="SF-%d%s%d-%d"%[cores,p.bus,roundi(clock*10),node]
+	p.compute=roundi(cores*clock*(1.2 if p.bus=="A" else 1.5))
+	p.watts=roundi(9+cores*clock*clock*[.92,.59,.44][spec[2]])
+	p.heat=roundi(p.watts*.88)
+	p.fabrication=cores*10+spec[1]*28+spec[2]*48+spec[3]*32
+	p.price=p.fabrication
+	return p

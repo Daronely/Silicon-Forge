@@ -52,12 +52,53 @@ func test() -> void:
 		check(best.pass and best.memory<=8 and best.cost<200,"achievable %d"%n)
 		check(not Training.evaluate(stats,j,[0,0,0,2]).pass,"reject low accuracy")
 	check(Training.evaluate(stats,b.job(),[0,1,0,8]).accuracy<r.accuracy,"overfit")
+	var legacy:={"schema":1}
+	for k in Save.OLD: legacy[k]=b.get(k)
+	var stream:=FileAccess.open(file,FileAccess.WRITE)
+	stream.store_string(JSON.stringify(legacy))
+	stream.close()
+	var migrated:=Business.new()
+	check(Save.read_into(migrated,file) and migrated.cash==b.cash and migrated.remaining==b.remaining,"legacy migration")
+	DirAccess.remove_absolute(file)
+	var cpu:=Business.new()
+	var spec:=[1,1,1,0]
+	check(cpu.fabricate(spec)=="" and cpu.cash==244,"custom cost")
+	check(cpu.fabricate(spec)!="","duplicate design")
+	check(cpu.fit(0,0)=="" and cpu.fit(1,4)=="" and cpu.hardware.part(1,4).compute==31,"custom install")
+	check(Hardware.design([1,2,1,0]).watts>Hardware.design(spec).watts,"clock power")
+	check(Hardware.design([1,1,2,0]).watts<Hardware.design(spec).watts,"process efficiency")
+	check(Save.write(cpu,file) and Save.read_into(migrated,file) and migrated.hardware.part(1,4).title=="SF-8A32-7","custom restore")
+	DirAccess.remove_absolute(file)
+	cpu.cash=1000
+	cpu.sales=1
+	check(cpu.buy(3)=="" and cpu.cash==860 and cpu.buy(3)!="","store")
+	check(cpu.add_server()!="" and cpu.upgrade() and cpu.add_server()=="","hosting unlock")
+	check(cpu.host(19)==0 and cpu.host(1)==12 and cpu.earnings==12,"hosting rate")
+	cpu.workers=1
+	check(cpu.host(20)==0 and cpu.multiplier()==2.25,"worker allocation")
+	for n in 18:
+		cpu.sales=n
+		for i in 3:
+			var contract:=cpu.contract(i)
+			if n>=3 and i==2:
+				var pro:=hw.totals([1,1,1,1,1,1])
+				check(Training.evaluate(pro,contract,[2,2,2,8]).pass,"pro offer %d"%n)
+			else: check(Training.evaluate(stats,contract,[2,2,0,6]).pass,"offer %d %d"%[n,i])
 	var scene:Node=load("res://scenes/lab.tscn").instantiate()
-	scene.save_path=file
+	scene.test_dir="user://ui-test-"
 	root.add_child(scene)
-	scene.b=Business.new()
+	scene.prefs.fa=false
 	scene.refresh()
+	click(scene,"New game")
+	click(scene,"Slot 1")
+	if scene.page=="confirm": click(scene,"Replace")
+	check(scene.page=="home" and not scene.world.rig.visible,"new game")
+	for target in {"brief":Vector3(0,2.6,-1.4),"rig":Vector3(1.8,2.5,.4),"lab":Vector3(3.4,1.4,-2.6)}:
+		var point:Vector3={"brief":Vector3(0,2.6,-1.4),"rig":Vector3(1.8,2.5,.4),"lab":Vector3(3.4,1.4,-2.6)}[target]
+		check(scene.world.point_at(scene.world.cam.unproject_position(point))==target,"hit "+target)
+	click(scene,"Monitor")
 	click(scene,"Accept contract")
+	check(scene.world.rig.visible and not scene.world.closed.visible,"case open")
 	for i in 6: click(scene,"Owned")
 	click(scene,"Connect power")
 	click(scene,"Start training")
@@ -66,8 +107,32 @@ func test() -> void:
 	click(scene,"Deliver model")
 	click(scene,"Expand lab")
 	check(scene.b.lab==1 and scene.b.sales==1,"UI loop")
+	click(scene,"Menu")
+	click(scene,"Save as")
+	click(scene,"Slot 2")
+	if scene.page=="confirm": click(scene,"Replace")
+	click(scene,"Menu")
+	click(scene,"New game")
+	click(scene,"Slot 1")
+	check(scene.page=="confirm","overwrite confirmation")
+	click(scene,"Replace")
+	check(scene.b.sales==0,"new independent business")
+	click(scene,"Menu")
+	click(scene,"Load game")
+	click(scene,"Slot 2")
+	check(scene.b.sales==1 and scene.save_id==2,"load other slot")
+	click(scene,"Build")
+	click(scene,"Fabricate for")
+	click(scene,"Find in case")
+	check(scene.cpu_page==1,"locate custom")
+	click(scene,"SF-8A32-7")
+	check(scene.b.slots[1]==4,"installed custom")
+	scene.prefs.fa=true
+	scene.go("home")
+	click(scene,"مانیتور")
+	check(scene.page=="brief","Persian UI")
+	for n in [1,2]: DirAccess.remove_absolute(scene.path(n))
 	scene.queue_free()
-	DirAccess.remove_absolute(file)
 	await process_frame
 	print("%d checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

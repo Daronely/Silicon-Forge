@@ -1,10 +1,15 @@
 class_name Tutorial
 extends RefCounted
 
-static func hint(b:Business) -> String:
-	if not b.active: return "Pick up the next client brief." if b.sales==0 else "New work available. Visit Lab for upgrades."
-	if b.remaining>0: return "Training in progress. Use fast forward to speed up."
-	if b.result: return "Review the results in Train."
-	if b.slots.has(-1): return "Choose a slot on the desk or in Rig, then install a part."
-	if not b.connected: return "Check watts and heat, then connect the rig."
-	return "Open Train. Match the targets with the lowest cost."
+static func step(b:Business) -> int:
+	if not b.active: return 0
+	if b.remaining>0: return 1
+	if b.result: return 2
+	if b.slots.has(-1): return 3
+	if not b.connected: return 4
+	return 5
+
+static func hint(b:Business,fa:bool) -> String:
+	var en:=["Click the monitor to choose a client.","Training now. Open Train to speed up.","Check your results on the monitor.","Open the case and install the six parts.","Connect the power and cooling in the case.","Open Train and match the client targets."]
+	var f:=["برای انتخاب سفارش روی مانیتور بزن.","برای افزایش سرعت، بخش آموزش را باز کن.","نتیجه را روی مانیتور بررسی کن.","کیس را باز کن و شش قطعه را نصب کن.","در کیس، برق و خنک‌کننده را وصل کن.","در بخش آموزش به هدف‌های مشتری برس."]
+	return f[step(b)] if fa else en[step(b)]

@@ -13,4 +13,14 @@ Let t be 0 for prediction, 1 for text or 2 for images. Let s be the number of 10
 - Accuracy = floor(55 + 6q + 5 ln(s+1) + 7 ln(m+1) + 18(1 − exp(−e/2.5)) − 2 max(0,e−2s−2) − t), capped at 99%. Extra epochs can hurt small datasets.
 - Latency = ceil(850wm / r) ms. A sale requires both thresholds. Run profit subtracts energy and data from revenue. Equipment purchases separately reduce cash.
 
-Every three deliveries raise rank k up to 4. Clients require at least 76 + 3k + t percent and at most 65 − 8k ms. Payout is $320 + $65t + $130k. Hardware purchases, expansions and failed runs preserve $50 for early contracts and $200 after six deliveries. Owned starter parts can be reinstalled for free.
+Every three deliveries raise rank k up to 4. Clients require at least 76 + 3k + t percent and at most 65 − 8k ms. Payout is $320 + $65t + $130k. Hardware purchases, expansions and failed runs preserve $75 for early contracts and $200 after six deliveries. Owned starter parts can be reinstalled for free.
+
+## Workshop and hosting in 0.2
+
+A custom CPU has 4, 8, 12 or 16 cores, clock 2.4, 3.2 or 4.0 GHz, process 14, 7 or 5 nm and socket A or B. The highest core count requires two sales. A 5 nm design requires an expansion. Design ownership is permanent per save.
+
+- Compute equals cores × GHz × socket factor (1.2 for A, 1.5 for B).
+- Watts equal 9 + cores × GHz² × process factor (0.92, 0.59 or 0.44). Heat equals 88% of rounded watts. Round each performance value to the nearest integer.
+- Fabrication costs $10 per core, $28 per clock step, $48 per process step and $32 extra for B.
+- The second and third offers rotate the client and task. Each step adds $85, raises target accuracy by two points up to 91% and cuts allowed latency by 6 ms down to 27 ms. After three sales, the third offer pays another $480 and sets targets of 96% and 39 ms. A large model with 30k curated examples, eight epochs and the advanced rig can meet these.
+- Each $200 expansion adds two slots. Servers cost $250. Every 20 seconds of active play, each server assigned to hosting at payout pays $12 net. Training servers add 0.75 to the clock multiplier each. Fast forward does not affect hosting payouts.

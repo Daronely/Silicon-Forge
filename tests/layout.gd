@@ -1,0 +1,45 @@
+extends SceneTree
+
+var errors:=0
+var screens:=0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func run() -> void:
+	var ui:Node=load("res://scenes/lab.tscn").instantiate()
+	ui.test_dir="user://layout-test-"
+	root.add_child(ui)
+	ui.session=true
+	ui.b.cash=5000
+	ui.b.sales=6
+	ui.b.upgrade()
+	ui.b.upgrade()
+	for i in 4: ui.b.add_server()
+	ui.b.fabricate([3,2,2,1])
+	for i in 6: ui.b.fit(i,1)
+	ui.b.plug()
+	ui.b.active=true
+	ui.b.offer=2
+	for lang in [true,false]:
+		ui.prefs.fa=lang
+		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip"]:
+			ui.go(page)
+			if page=="rig":
+				ui.slot=1
+				ui.refresh()
+			await process_frame
+			await process_frame
+			screens+=1
+			for panel in ui.hud.get_children():
+				if not panel is Panel: continue
+				var content:Control=panel.get_child(0)
+				var extent:=content.position+content.size
+				if extent.x>panel.size.x or extent.y>panel.size.y:
+					printerr("Overflow ",page," fa=",lang," ",extent," vs ",panel.size)
+					errors+=1
+	DirAccess.remove_absolute(ui.path(1))
+	ui.queue_free()
+	await process_frame
+	print("%d layouts, %d failures"%[screens,errors])
+	quit(1 if errors else 0)
