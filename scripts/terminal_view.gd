@@ -66,14 +66,21 @@ func client() -> void:
 		if ui.receipt>0:
 			title(t("Delivered! You earned $%d","مدل تحویل شد! %d دلار گرفتی")%ui.receipt)
 			copy(t("Nika can now plan her next orchid shipment." if b.sales==1 and ui.nika else "Your client can start using the model.","نیکا حالا می‌داند برای هفته بعد چند گلدان آماده کند." if b.sales==1 and ui.nika else "مشتری حالا می‌تواند از مدل تو استفاده کند."))
-			key(body,t("Next job","سفارش بعدی"),ui.open_tab.bind(0),true)
+			key(body,t("Continue mission","ادامهٔ مأموریت"),ui.continue_mission,true)
 			key(body,t("Spend my earnings","ارتقای کارگاه با درآمدم"),ui.open_tab.bind(2))
+			return
+		var lock:=b.story.gate(b,-1,fa)
+		if lock:
+			title(t("Next step","قدم بعدی"))
+			copy(lock)
+			key(body,t("Continue mission","ادامهٔ مأموریت"),ui.continue_mission,true)
+			key(body,t("Upgrade","ارتقا"),ui.open_tab.bind(2))
 			return
 		title(t("Help Nika at the greenhouse","به نیکا در گلخانه کمک کن") if b.sales==0 else t("Choose a client","یک سفارش انتخاب کن"))
 		if b.sales==0:
 			copy(t("Teach the computer to predict how many flowers will sell. The first job uses your starter PC.","به رایانه یاد بده چند گلدان فروش می‌رود. برای سفارش اول، همین سیستم کافی است."))
 		else: copy(t("The first offer is the easiest. More demanding jobs pay more.","اولین پیشنهاد ساده‌تر است. سفارش‌های سخت‌تر درآمد بیشتری دارند."))
-		for i in 3:
+		for i in (1 if b.sales==0 else 3):
 			var j:=b.contract(i)
 			var name:String=t("Nika’s greenhouse","گلخانه نیکا") if b.sales==0 and i==0 else j.client
 			var tag:String=t("Accept %d","پذیرش %d")%(i+1)

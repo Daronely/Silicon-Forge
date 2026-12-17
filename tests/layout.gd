@@ -25,7 +25,7 @@ func run() -> void:
 		ui.b.active=true
 		ui.b.sales=6
 		ui.prefs.fa=lang
-		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market","help","missions","trace","fault","shell","data","upgrade","intro","placement","first","reward","active"]:
+		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market","help","bench","missions","trace","fault","shell","data","upgrade","intro","placement","first","reward","active"]:
 			ui.welcome=false
 			if page in ["shell","data","upgrade","first","reward","active"]:
 				ui.b.active=page=="active"

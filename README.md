@@ -2,11 +2,19 @@
 
 **از یک اتاق خالی تا مرکز داده** · A bilingual 3D computer-building and data center sim
 
-[دانلود مستقیم برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge.exe) · [لینوکس Debian و Ubuntu نسخهٔ amd64](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge-amd64.deb) · [یادداشت انتشار و SHA-256](https://github.com/Daronely/Silicon-Forge/releases/tag/v0.5.0) · [English](#play-in-english) · [داستان](STORY.md) · [راهنمای توسعه با هوش مصنوعی](PROMPT.md)
+[دانلود مستقیم برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/download/v0.6.0/SiliconForge.exe) · [لینوکس Debian و Ubuntu نسخهٔ amd64](https://github.com/Daronely/Silicon-Forge/releases/download/v0.6.0/SiliconForge-amd64.deb) · [یادداشت انتشار و SHA-256](https://github.com/Daronely/Silicon-Forge/releases/tag/v0.6.0) · [English](#play-in-english) · [داستان](STORY.md) · [راهنمای توسعه با هوش مصنوعی](PROMPT.md)
 
 ![منوی فارسی سیلیکون فورج](docs/menu.png)
 
 نیکا برای گلخانه‌اش یک سؤال دارد. هفتهٔ بعد چند گلدان ارکیده لازم دارد؟ تو ۷۵۰ دلار پول داری و حتی یک میز هم نداری. اولین رایانه‌ات را سر هم کن، با داده‌های فروش یک مدل بساز و از درآمد اولین سفارش، کارگاهت را بزرگ‌تر کن.
+
+## راهنمای بازی و منوی سریع
+
+بالای صفحه همیشه هدف فعلی را می‌بینی. «مأموریت» فهرست فصل‌ها و شرایط قرارداد را نشان می‌دهد. «قدم بعدی» در خانه تو را به بخش مربوط می‌برد. از منوی سه‌خط برای خرید، طراحی پردازنده، باز کردن کیس، ذخیره و بازگشت به منوی اصلی استفاده کن. اگر نکته‌ها را پنهان کردی، از همان منو «نمایش نکته‌ها» را بزن.
+
+| خانه و هدف فعلی | منوی سریع |
+| --- | --- |
+| ![خانه](docs/home.png) | ![منوی سه‌خط](docs/drawer.png) |
 
 ## اولین سفارش در شش قدم
 
@@ -24,13 +32,13 @@
 
 ۵. **روی مانیتور بزن.** در سفارش‌ها گلخانهٔ نیکا را انتخاب کن. برای بازی به تایپ دستور نیازی نداری.
 
-۶. **مدل را آموزش بده.** با تنظیمات اولیه شروع کن. بعد از پایان آموزش، نتیجه را ببین و مدل را تحویل بده. اگر راه را گم کردی، به «خانه» برگرد و «راهنما» را بزن.
+۶. **مدل را آموزش بده.** با تنظیمات اولیه شروع کن. بعد از پایان آموزش، نتیجه را ببین و مدل را تحویل بده. اگر راه را گم کردی، به «خانه» برگرد و «قدم بعدی» را بزن.
 
 | اتصال کابل‌ها | اولین مشتری |
 | --- | --- |
 | ![پشت دستگاه‌ها](docs/wiring.png) | ![سفارش‌ها در ترمینال](docs/terminal.png) |
 
-## مسیر داستان در نسخهٔ ۰٫۵
+## مسیر داستان در نسخهٔ ۰٫۶
 
 از بالای صفحه «مأموریت» را باز کن و «ادامهٔ مأموریت» را بزن. در بازی جدید می‌توانی سختی را انتخاب کنی. در حالت آسان خرابی فن غیرفعال است.
 
@@ -50,6 +58,18 @@
 
 ![نمودار آموزش، محدودیت فن و توقف زودهنگام](docs/inference.png)
 
+## محدودیت فروش و آزمون زیر بار
+
+در فصل اول سفارش نیکا و یک فروش دیگر داری. برای سفارش دوم، سیستم Pro را از بخش گسترش خانه بخر و ۲۴ گیگابایت رم نصب کن. در هر فصل بعدی یک فروش عادی در کنار قراردادهای داستانی در دسترس است. پیشنهادها انتخاب‌های جایگزین‌اند. با پس دادن سفارش بدون فروش، سهمیه‌ات نمی‌سوزد.
+
+پول به‌تنهایی درِ مرحله را باز نمی‌کند. در صفحهٔ مأموریت، عدد اول توان و حافظهٔ فعلی توست و عدد دوم حداقل لازم. روی «ارتقای سیستم» بزن و قطعه را داخل کیس نصب کن. برای قرارداد Relay و آزمون نهایی، سرعت پردازش و فن را در سه سطح بار تنظیم کن. وقتی هر سه عدد سبز شد، ۱٫۶ ثانیه صبر کن.
+
+| مقایسهٔ سیستم با قرارداد | آزمون زیر بار |
+| --- | --- |
+| ![شرایط قرارداد](docs/requirements.png) | ![کنترل سرعت و فن](docs/bench.png) |
+
+در هر فصل سقف کل درآمد اجاره ۲۴۰ دلار و سقف تعداد ایندکس‌های پولی ۳ واحد بیشتر می‌شود. سهم استفاده‌نشدهٔ این دو به فصل بعد می‌رسد. پس از بردن آزمون نهایی محدودیت‌ها برداشته می‌شوند.
+
 ## با اولین درآمد چه بسازم؟
 
 - **پردازنده** — برای شروع ۸ هسته، ۳٫۲ گیگاهرتز، ۷ نانومتر و سوکت A را امتحان کن. طراحی ۲۰ دلار هزینه دارد. قیمت تولید را هم پیش از ساخت ببین. پردازنده را در کیس نصب کن.
@@ -62,7 +82,7 @@
 
 ## Linux · Debian / Ubuntu amd64
 
-[Download the amd64 package](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge-amd64.deb). From the download directory run the following command, then launch Silicon Forge from Games.
+[Download the amd64 package](https://github.com/Daronely/Silicon-Forge/releases/download/v0.6.0/SiliconForge-amd64.deb). From the download directory run the following command, then launch Silicon Forge from Games.
 
 ```sh
 sudo apt install ./SiliconForge-amd64.deb
@@ -72,7 +92,7 @@ Linux saves default to `~/.local/share/godot/app_userdata/Silicon Forge/`. Use a
 
 ## Play in English
 
-Download the [portable Windows x64 executable](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge.exe). It is unsigned and requires OpenGL 3.3. Choose English on the title screen, start in an empty slot and follow Nika’s message. Order the $440 starter kit. Click the desk box, then a highlighted spot. Once built, place the PC and monitor the same way. Power on, match both AC cables and HDMI, then boot again. Click the monitor to accept the greenhouse job, train and deliver. Open Missions to follow 24 objectives across five chapters. Choose a difficulty per save. Use the fan puzzle to boost training, watch the accuracy curve on the Pro desktop and stop on an even epoch before accuracy falls. Low on cash? Look for a $45 circuit repair in Missions. After the final benchmark, your lab stays playable in Sandbox.
+Download the [portable Windows x64 executable](https://github.com/Daronely/Silicon-Forge/releases/download/v0.6.0/SiliconForge.exe). It is unsigned and requires OpenGL 3.3. Choose English on the title screen, start in an empty slot and follow Nika’s message. Order the $440 starter kit. Click the desk box, then a highlighted spot. Once built, place the PC and monitor the same way. Power on, match both AC cables and HDMI, then boot again. Click the monitor to accept the greenhouse job, train and deliver. Open the chapter log to follow 24 objectives. Use the three-line menu for equipment, CPU design, hints, saving and the main menu. After the opening pair, each story chapter permits one regular inbox sale alongside story contracts. Install the required hardware before accepting. For Relay and the final benchmark, balance the clock and fan through three load stages. Sandbox removes campaign quotas. Choose a difficulty per save. Use the fan puzzle to boost training, watch the accuracy curve on the Pro desktop and stop on an even epoch before accuracy falls. Low on cash? Look for a $45 circuit repair in Missions. After the final benchmark, your lab stays playable in Sandbox.
 
 **Soundtrack** · [Retroracing Nightlife](https://opengameart.org/content/retroracing-nightlife) by Bogart VGM, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Converted to Ogg Vorbis with short fades for looping. Settings has an independent music slider and master volume.
 

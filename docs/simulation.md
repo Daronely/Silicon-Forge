@@ -54,3 +54,21 @@ After the introductory order, difficulty scales the run time by 0.65, 1 or 1.45.
 A run of 20 seconds or more can suffer a fan fault at 25% progress. Normal difficulty tests for heat above 80% or power above 85% of capacity. Expert triggers on every long run. Easy avoids the fault. A fault reduces throughput to 45%. Routing all six fan contacts gives 2× base throughput for the rest of the run. With no training underway and cash under the reserve plus $100, the mission log offers a separate $45 repair task.
 
 The final benchmark needs an installed 16-core custom CPU, two or more training servers, a large model, 97% accuracy and at most 29 ms latency. See tests/campaign.gd for one complete feasible route.
+
+## Campaign economy in 0.6
+
+The opening pair comprises Nika and a second sale on a Pro machine with 24 GB. Later story chapters each permit one regular inbox delivery in addition to story contracts. Accepting, cancelling and failing a run do not consume the slot. Only a paid sale does. The chapter bitmask is stored as story.commissions. Saves without it keep previous progress and receive the current later chapter’s allowance. Old pending runs with insufficient hardware are reset and their recorded cost restored on migration. Persistent story checks use the installed parts.
+
+The cumulative paid index allowance rises by three per chapter. Hosting income has a cumulative ceiling of $240 times the chapter number. Both limits disappear in Sandbox. Once the first model is sold a $45 recovery task is available below reserve plus $350, enough for an upgrade. Cash itself is never confiscated.
+
+| Story task | Minimum compute | RAM in GB |
+| --- | ---: | ---: |
+| Nika | 44 | 8 |
+| Relay | 60 | 24 |
+| Vela vision and overfitting | 96 | 24 |
+| Vela contract | 115 | 24 |
+| Efficiency | 80 | 24 |
+| Enterprise | 135 | 24 |
+| Final | 145 | 24 |
+
+Relay and the final test require three stable 1.6-second load stages at 62%, 78% and 94% of installed compute. Fan speed raises heat dissipation and consumes power. An unstable reading resets only the current hold. Opening the quick menu pauses the test. See scripts/bench.gd for the simulation.

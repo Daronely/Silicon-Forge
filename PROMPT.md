@@ -1,6 +1,6 @@
 # Continue Silicon Forge
 
-Use this brief when picking up the project. Read [AGENTS.md](AGENTS.md), [the player guide](README.md), [the story](STORY.md) and [simulation rules](docs/simulation.md). Check the current branch, uncommitted work and latest release. The baseline described here is v0.5.0. Follow the user's current task and preserve unrelated changes.
+Use this brief when picking up the project. Read [AGENTS.md](AGENTS.md), [the player guide](README.md), [the story](STORY.md) and [simulation rules](docs/simulation.md). Check the current branch, uncommitted work and latest release. The baseline described here is v0.6.0. Follow the user's current task and preserve unrelated changes.
 
 ## What the player should experience
 
@@ -11,6 +11,8 @@ Walk through a fresh slot before changing onboarding. Nika asks for a forecast. 
 ## Campaign and audio
 
 Keep the 24 bit indices in campaign.gd stable. Chapter changes award their bonus once. Story offers use Campaign.special alongside the regular inbox. Validate story conditions in Business, including at early stop. Add a complete run to tests/campaign.gd for any new contract. Difficulty and mission state belong to the slot. Music volume belongs to preferences.gd. Preserve docs/MUSIC.txt and the accessible click alternative to dragging in trace_board.gd. Keep the live chart and projected accuracy in learning_curve.gd consistent with Training.evaluate.
+
+Keep mission instructions visible through all chapters. Tutorial.next_step and Main.guide_text provide the current action. Preserve drawer pause and resume. Use Business.accept for both inbox interfaces, Campaign.gate for hardware and quotas, and Business.start and sell for revalidation. Keep commissions in save files. Confirm both gameplay and scripted checks for the three-stage Bench in scripts/bench.gd. Verify a weak rig cannot proceed even after a reload or hardware change. Ensure a low-cash player can recover without unlimited stockpiling.
 
 ## Where to work
 

@@ -109,6 +109,7 @@ func test() -> void:
 	cpu.sales=1
 	check(cpu.buy(3)!="","shop locked")
 	cpu.sales=2
+	cpu.slots[3]=1
 	cpu.story.update(cpu)
 	check(cpu.buy(3)=="" and cpu.cash==860 and cpu.buy(3)!="","store")
 	check(cpu.add_server()!="" and cpu.order(4)=="","hosting locked")
@@ -207,17 +208,20 @@ func test() -> void:
 	scene._process(10.0)
 	click(scene,"Deliver model")
 	check(scene.b.sales==2,"desktop loop")
-	click(scene,"Menu")
+	scene.hud.find_child("QuickMenu",true,false).pressed.emit()
+	click(scene,"Main menu")
 	click(scene,"Save as")
 	click(scene,"Slot 2")
 	if scene.page=="confirm": click(scene,"Replace")
-	click(scene,"Menu")
+	scene.hud.find_child("QuickMenu",true,false).pressed.emit()
+	click(scene,"Main menu")
 	click(scene,"New game")
 	click(scene,"Slot 1")
 	check(scene.page=="confirm","overwrite confirmation")
 	click(scene,"Replace")
 	check(scene.b.sales==0,"new independent business")
-	click(scene,"Menu")
+	scene.hud.find_child("QuickMenu",true,false).pressed.emit()
+	click(scene,"Main menu")
 	click(scene,"Load game")
 	click(scene,"Slot 2")
 	check(scene.b.sales==2 and scene.save_id==2,"load other slot")
@@ -229,6 +233,7 @@ func test() -> void:
 	var restored:=Site.new()
 	check(restored.restore(JSON.parse_string(JSON.stringify(custom.pack()))) and restored.bench_offset()==custom.bench_offset(),"placement restored")
 
+	scene.hud.find_child("QuickMenu",true,false).pressed.emit()
 	click(scene,"CPU design")
 	for k in 4:
 		scene.spec[0]=k

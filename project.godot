@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Silicon Forge"
-config/version="0.5.0"
+config/version="0.6.0"
 run/main_scene="res://scenes/lab.tscn"
 config/icon="res://assets/forge.svg"
 config/windows_native_icon="res://assets/forge.ico"

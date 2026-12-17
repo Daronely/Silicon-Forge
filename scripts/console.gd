@@ -13,16 +13,18 @@ static func run(b:Business,raw:String,fa:bool) -> String:
 			var t:=b.hardware.totals(b.slots)
 			return "%d CU    %d GB    %d W    %s    $%d"%[t.compute,t.memory,t.watts,"ONLINE" if b.site.network() else "LOCAL",b.cash]
 		"jobs":
+			var reason:=b.story.gate(b,-1,fa)
+			if reason: return reason
 			var listing:=""
-			for i in 3:
+			for i in (1 if b.sales==0 else 3):
 				var j:=b.contract(i)
 				listing+="%d  %-16s   %d%%   %d ms   $%d\n"%[i+1,j.client,j.target,j.limit,j.reward]
 			return listing.strip_edges()
 		"accept":
 			if b.active: return "Job active. Use train or cancel."
 			if args.size()!=2 or args[1] not in ["1","2","3"]: return "Usage: accept 1"
-			b.offer=int(args[1])-1
-			b.active=true
+			var issue:=b.accept(int(args[1])-1,fa)
+			if issue: return issue
 			return "OK  %s  /  $%d"%[b.job().client,b.job().reward]
 		"cancel":
 			if b.result: return "Run pending. Use sell or discard."

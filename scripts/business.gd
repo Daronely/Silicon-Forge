@@ -65,8 +65,18 @@ func failure(fa:bool) -> String:
 		return "پاسخ کند است. پردازندهٔ سریع‌تر یا مدل سبک‌تر لازم است." if fa else "Response too slow. Upgrade compute or shrink the model."
 	return ""
 
+func accept(choice:int,fa:bool) -> String:
+	if active or not connected or choice not in [0,1,2]: return "Unavailable"
+	var reason:=story.gate(self,-1,fa)
+	if reason: return reason
+	if sales==0 and choice!=0: return "اول سفارش نیکا را بگیر." if fa else "Start with Nika’s forecast."
+	offer=choice
+	active=true
+	return ""
+
 func begin_story(i:int) -> bool:
 	if active or not connected or i!=story.current() or i not in Campaign.JOBS: return false
+	if story.gate(self,i,false): return false
 	story.special=i
 	active=true
 	offer=0
@@ -83,10 +93,13 @@ func stressed() -> bool:
 func clock_rate() -> float:
 	return multiplier()*(.45 if stressed() else (2.0 if result.get("fixed",false) else 1.0))
 
+func can_repair() -> bool:
+	return cash<reserve()+(350 if sales else 0)
+
 func repair() -> void:
 	if remaining>0:
 		result.fixed=true
-	elif cash<reserve()+100:
+	elif can_repair():
 		cash+=45
 
 func fit(i:int,tier:int) -> String:
@@ -119,6 +132,8 @@ func plug() -> String:
 
 func start() -> String:
 	if not active or not connected or not result.is_empty(): return "Accept a job and connect the rig."
+	var lock:=story.gate(self,story.special,false)
+	if lock: return lock
 	var r := forecast()
 	if r.memory>hardware.totals(slots).memory: return "Insufficient RAM. Reduce model or data."
 	if cash<r.cost: return "Insufficient funds."
@@ -134,9 +149,11 @@ func advance(seconds:float) -> void:
 	remaining=maxf(0,remaining-seconds)
 
 func sell() -> bool:
-	if remaining>0 or not result.get("pass",false): return false
+	if not active or not connected or remaining>0 or not result.get("pass",false): return false
+	if story.requirement(self,false): return false
 	if story.special>=0: story.mark(story.special)
 	elif offer==0 and sales==0: story.mark(2)
+	elif story.chapter in [1,2,3,4]: story.commissions|=1<<story.chapter
 	cash+=job().reward
 	story.special=-1
 	sales+=1
@@ -178,6 +195,7 @@ func database_query(column:String) -> String:
 	if not connected: return "Power on first."
 	if not site.network(): return "Connect Wi-Fi."
 	if site.db_wait>0: return "Busy"
+	if database_left()==0: return "Quota"
 	var result_set:=OrderDatabase.execute(site.db_jobs,column)
 	if result_set.is_empty(): return "Wrong index."
 	site.db_wait=8.0
@@ -214,6 +232,12 @@ func add_server() -> String:
 	cash-=250
 	return ""
 
+func database_left() -> int:
+	return -1 if story.chapter==5 else maxi(0,(story.chapter+1)*3-site.db_jobs)
+
+func rental_left() -> int:
+	return -1 if story.chapter==5 else maxi(0,(story.chapter+1)*240-earnings)
+
 func host(delta:float) -> int:
 	if servers==0 or not site.linked(): return 0
 	income_clock+=delta
@@ -222,6 +246,7 @@ func host(delta:float) -> int:
 		return 0
 	var paid:=floori(income_clock/20)*(servers-workers)*12
 	income_clock=fmod(income_clock,20)
+	if rental_left()>=0: paid=mini(paid,rental_left())
 	cash+=paid
 	earnings+=paid
 	return paid

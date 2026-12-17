@@ -69,6 +69,12 @@ static func read_into(b:Business,path:String=PATH) -> bool:
 	b.workers=int(workers)
 	for k in keys: b.set(k,data[k])
 	b.hardware.designs=designs
+	# A legacy checkpoint may no longer meet the new hardware requirements.
+	# Keep the job, release its parts and refund the interrupted attempt once.
+	if b.result and story.gate(b,story.special,false):
+		b.cash+=int(b.result.cost)
+		b.remaining=0
+		b.result={}
 	if data.get("saved_at") is float:
 		var elapsed:=Time.get_unix_time_from_system()-float(data.saved_at)
 		if elapsed>=1: b.progress(minf(60.0,elapsed))

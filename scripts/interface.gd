@@ -90,7 +90,7 @@ func metric(v:Control,key:String,value:String,color:String=WHITE) -> void:
 	label(h,key,16,FADE)
 	label(h,value,17,color,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 
-func button(parent:Control,msg:String,action:Callable,primary:bool=false,tip:String="",height:int=43,px:int=17) -> Button:
+func button(parent:Control,msg:String,action:Callable,primary:bool=false,tip:String="",height:int=43,px:int=17,rebuild:bool=true) -> Button:
 	var btn:=Button.new()
 	btn.text=msg
 	btn.tooltip_text=tip
@@ -111,7 +111,7 @@ func button(parent:Control,msg:String,action:Callable,primary:bool=false,tip:Str
 		notice=""
 		action.call()
 		beep(720 if notice.is_empty() else 440)
-		refresh())
+		if rebuild: refresh())
 	return btn
 
 func refresh() -> void:

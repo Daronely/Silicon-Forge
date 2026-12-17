@@ -13,7 +13,7 @@ const TASKS:=[
 	["Upgrade the PC and reach two sales","سیستم را ارتقا بده و دو فروش داشته باش"],
 	["Install a Glacier cooler","خنک‌کنندهٔ Glacier را نصب کن"],
 	["Fit the Ion PSU and boot safely","پاور Ion را نصب کن و سیستم را روشن کن"],
-	["Design and fabricate a CPU","یک پردازنده طراحی و تولید کن"],
+	["Build and fit a custom CPU","پردازنده بساز و در کیس نصب کن"],
 	["Connect WAN and index Nika’s orders","اینترنت را وصل کن و ایندکس بساز"],
 	["Relay deadline · 88% / 24 ms","مهلت پیام‌رسان • ۸۸٪ در ۲۴ میلی‌ثانیه"],
 	["Unlock the Pro desktop","میزکار حرفه‌ای را باز کن"],
@@ -45,6 +45,8 @@ const JOBS:={2:["Orchid Supply",0,76,65,320],8:["Relay Mail",1,88,24,480],
 	13:["Vela Robotics",2,96,39,1100],21:["Kite Freight",0,91,16,850],
 	22:["Atlas Vision",2,96,34,1450],23:["Neural Vector",2,97,29,2500]}
 
+# Paid inbox commissions use one bit per chapter after the opening pair.
+var commissions:=0
 var flags:=0
 var chapter:=0
 var difficulty:=1
@@ -68,8 +70,8 @@ func contract() -> Dictionary:
 func update(b:Business) -> void:
 	var s:=b.site
 	var t:=b.hardware.totals(b.slots)
-	var checks:={0:s.basic(),1:b.connected,3:b.sales>=2 and (s.gui() or b.slots.max()>0),
-		4:b.slots[5]==1,5:b.slots[4]==1 and b.connected,6:not b.hardware.designs.is_empty(),
+	var checks:={0:s.basic(),1:b.connected,3:b.sales>=2 and s.gui() and t.memory>=24,
+		4:b.slots[5]==1,5:b.slots[4]==1 and b.connected,6:b.slots[1]>=4,
 		7:s.db_jobs>0,9:s.gui(),10:t.memory>=24,14:b.lab>0,15:s.racks()>0,
 		16:s.linked(),17:b.earnings>0,18:b.workers>0 and b.workers<b.servers,19:s.racks()>=2,
 		20:b.slots[1]>=4 and b.hardware.designs[b.slots[1]-4][0]==3}
@@ -79,7 +81,39 @@ func update(b:Business) -> void:
 		b.cash+=[0,150,300,500,0][chapter]
 		chapter+=1
 
+func orders_left(b:Business) -> int:
+	if chapter==5: return -1
+	if chapter==0: return maxi(0,2-b.sales)
+	return 0 if commissions & (1<<chapter) else 1
+
+func minimum(b:Business,i:int) -> Array:
+	if chapter==5 or i==2: return [44,8]
+	if i<0:
+		if chapter==0 and b.sales==0: return [44,8]
+		return [[44,24],[44,24],[96,24],[115,24],[135,24]][chapter]
+	return {8:[60,24],11:[96,24],12:[96,24],13:[115,24],21:[80,24],22:[135,24],23:[145,24]}.get(i,[44,8])
+
+func gate(b:Business,i:int,fa:bool) -> String:
+	if chapter==5: return ""
+	if i<0 and orders_left(b)==0:
+		return "سفارش عادی تمام شد. مأموریت فصل را ادامه بده." if fa else "No inbox jobs left. Continue the chapter mission."
+	var t:=b.hardware.totals(b.slots)
+	var need:=minimum(b,i)
+	if need[1]==24 and not b.site.gui():
+		return "از گسترش خانه، سیستم Pro را بخر و نصب کن." if fa else "Install the Pro PC from Expansion."
+	if t.memory<need[1]:
+		return ("رم %d از %d گیگابایت. حافظه را ارتقا بده." if fa else "RAM %d / %d GB. Install more memory.")%[t.memory,need[1]]
+	if t.compute<need[0]:
+		return ("توان %d از %d. پردازنده یا گرافیک را ارتقا بده." if fa else "Compute %d / %d CU. Upgrade the CPU or GPU.")%[t.compute,need[0]]
+	if i>=8 and (b.slots[4]!=1 or b.slots[5]!=1):
+		return "پاور Ion و خنک‌کننده Glacier را نصب کن." if fa else "Install the Ion PSU and Glacier cooler."
+	if i in [8,21,22,23] and b.slots[1]<4:
+		return "پردازندهٔ ساخت خودت را نصب کن." if fa else "Install your custom processor."
+	return ""
+
 func requirement(b:Business,fa:bool) -> String:
+	var lock:=gate(b,special,fa)
+	if lock: return lock
 	match special:
 		12:
 			if b.cfg[0]!=0 or b.cfg[3]!=4: return "۱۰ هزار نمونه و ۴ دور انتخاب کن." if fa else "Use 10k records and 4 epochs."
@@ -92,14 +126,15 @@ func requirement(b:Business,fa:bool) -> String:
 	return ""
 
 func pack() -> Dictionary:
-	return {"flags":flags,"chapter":chapter,"difficulty":difficulty,"special":special}
+	return {"commissions":commissions,"flags":flags,"chapter":chapter,"difficulty":difficulty,"special":special}
 
 func restore(data:Variant) -> bool:
 	if not data is Dictionary: return false
+	if not data.has("commissions"): data.commissions=0.0
 	for k in pack():
 		if not data.get(k) is float or data[k]!=int(data[k]): return false
 		set(k,int(data[k]))
-	return flags>=0 and flags<(1<<24) and chapter in range(6) and difficulty in range(3) and (special==-1 or special in JOBS)
+	return commissions>=0 and commissions<32 and flags>=0 and flags<(1<<24) and chapter in range(6) and difficulty in range(3) and (special==-1 or special in JOBS)
 
 func flags_to_count() -> int:
 	var count:=0
