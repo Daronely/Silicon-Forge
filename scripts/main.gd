@@ -1,5 +1,9 @@
 extends Interface
 
+var difficulty:=1
+var music:=AudioStreamPlayer.new()
+var chapter_view:=0
+var mission_button:Button
 var b:=Business.new()
 var build_buttons:Dictionary={}
 var counter:Label
@@ -31,11 +35,11 @@ var session:=false
 var save_id:=1
 var pending:=0
 var slot:=0
-var speed:=1
 var offer:=0
 var spec:=[1,1,1,0]
 var cpu_page:=0
 var meter:ProgressBar
+var stop_button:Button
 var timer:Label
 var hover:Label
 var wallet:Label
@@ -48,6 +52,10 @@ const APPS:=["brief","train","store","lab"]
 
 func _ready() -> void:
 	setup()
+	add_child(music)
+	music.stream=preload("res://assets/nightlife.ogg")
+	if DisplayServer.get_name()!="headless": music.play()
+	set_music()
 	preview.migrate(1,true)
 	mono.base_font=preload("res://assets/PlexMono.ttf")
 	mono.fallbacks=[FONT]
@@ -65,11 +73,19 @@ func _ready() -> void:
 		refresh())
 	refresh()
 
+func _exit_tree() -> void:
+	music.stop()
+
 func path(n:int) -> String:
 	return Save.slot(n) if test_dir.is_empty() else test_dir+str(n)+".json"
 
 func persist() -> void:
 	if not session: return
+	var old:=b.story.chapter
+	b.story.update(b)
+	if old!=b.story.chapter:
+		if page=="missions": chapter_view=b.story.chapter
+		if mission_button: mission_button.text=mission_text()
 	saved_ok=Save.write(b,path(save_id))
 	if not saved_ok: notice=tx("Save failed","ذخیره انجام نشد")
 	if is_instance_valid(save_label):
@@ -98,6 +114,7 @@ func choose(n:int) -> void:
 			return
 		if page=="new": b=Business.new()
 	elif page=="confirm" and back=="new": b=Business.new()
+	if page=="new" or (page=="confirm" and back=="new"): b.story.difficulty=difficulty
 	session=true
 	log_text=""
 	console_line=""
@@ -111,13 +128,13 @@ func choose(n:int) -> void:
 	save_id=n
 	offer=b.offer
 	spec=[1,1,1,0]
-	speed=1
 	page="home"
 	persist()
 
 func refresh() -> void:
 	if is_instance_valid(prompt) and page=="terminal": console_line=prompt.text
 	prompt=null
+	mission_button=null
 	save_label=null
 	held_title=null
 	output=null
@@ -129,6 +146,7 @@ func refresh() -> void:
 	for c in hud.get_children():
 		hud.remove_child(c)
 		c.queue_free()
+	stop_button=null
 	meter=null
 	timer=null
 	wallet=null
@@ -164,6 +182,13 @@ func refresh() -> void:
 	world.frame(stage,changed)
 	header()
 	if page=="home": home()
+	elif page=="missions": mission_log()
+	elif page=="trace":
+		if (b.remaining>0 and not b.result.get("fixed",false)) or (b.remaining==0 and b.cash<b.reserve()+100): trace()
+		else:
+			page="missions"
+			chapter_view=b.story.chapter
+			mission_log()
 	elif page=="place": placement_hud()
 	elif page=="wire": wiring()
 	elif page=="terminal": terminal()
@@ -198,6 +223,7 @@ func guidance() -> String:
 	return Tutorial.hint(b,prefs.fa)
 
 func navigate(target:String) -> void:
+	if target=="missions": chapter_view=b.story.chapter
 	if target=="home":
 		journey.clear()
 	if target not in MENUS and target!="home":
@@ -223,6 +249,9 @@ func navigate(target:String) -> void:
 	if target=="wire" and not b.site.basic():
 		target="market"
 		order_page=0
+	if target=="chip" and not b.site.basic():
+		target="market"
+		notice=tx("Finish the desk, PC and monitor to open the workshop.","برای باز شدن کارگاه میز، کیس و مانیتور را نصب کن.")
 	if target=="market": order_page=0
 	page=target
 	if page=="brief": offer=b.offer
@@ -253,11 +282,12 @@ func menu() -> void:
 		button(v,tx("Settings","تنظیمات"),navigate.bind("settings"),false,"",49,19)
 		button(v,tx("Quit","خروج"),func()->void:
 			persist()
+			music.stop()
 			get_tree().quit(),false,"",49,19)
 		space(v,10)
 		line(v)
 		languages(v)
-		label(v,"HOME LAB     /     v0.4.0",14,FADE)
+		label(v,"HOME LAB     /     v0.5.0",14,FADE)
 	elif page=="settings":
 		label(v,tx("Settings","تنظیمات"),33,WHITE,true)
 		languages(v)
@@ -274,7 +304,21 @@ func menu() -> void:
 				button(h,"%d × %d"%[res.x,res.y],func()->void:
 					prefs.resolution=i
 					prefs.full=false,prefs.resolution==i and not prefs.full,"",40,15)
-		metric(v,tx("Sound","بلندی صدا"),"%d%%"%(prefs.volume*25))
+		v.add_theme_constant_override("separation",6)
+		var music_row:=row(v)
+		var volume_text:=label(music_row,"",16,GREEN)
+		var slider:=HSlider.new()
+		slider.layout_direction=Control.LAYOUT_DIRECTION_LTR
+		slider.custom_minimum_size=Vector2(210,36)
+		slider.value=prefs.music
+		slider.value_changed.connect(func(value:float)->void:
+			prefs.music=int(value)
+			volume_text.text=tx("Music  %d%%","موسیقی  %d%%")%prefs.music
+			set_music())
+		volume_text.text=tx("Music  %d%%","موسیقی  %d%%")%prefs.music
+		music_row.add_child(slider)
+		label(v,"Retroracing Nightlife   /   Bogart VGM   •   CC BY 4.0",14,FADE)
+		metric(v,tx("Master volume","صدای کل"),"%d%%"%(prefs.volume*25))
 		h=row(v)
 		for i in 5: button(h,str(i*25),func()->void:prefs.volume=i,prefs.volume==i,"",36)
 		button(v,tx("Shadows","سایه‌ها")+"   /   "+(tx("On","روشن") if prefs.shadows else tx("Off","خاموش")),func()->void:prefs.shadows=not prefs.shadows)
@@ -288,6 +332,10 @@ func menu() -> void:
 		button(v,tx("Replace","جایگزین کن"),choose.bind(pending))
 	else:
 		label(v,{"new":tx("New game","بازی جدید"),"load":tx("Load game","بارگذاری بازی"),"save":tx("Save as","ذخیره بازی")}[page],32,WHITE,true)
+		if page=="new":
+			var modes:=row(v)
+			for i in 3: button(modes,difficulty_name(i),func()->void:difficulty=i,difficulty==i,"",38,16)
+			label(v,[tx("Shorter runs, no faults","آموزش سریع‌تر، بدون خرابی"),tx("High load can slow training","فشار زیاد باعث کندی می‌شود"),tx("Long runs need extra cooling","آموزش طولانی با خرابی خنک‌کننده")][difficulty],16,GOLD)
 		label(v,tx("Select an autosave slot","یک جایگاه برای ذخیره خودکار انتخاب کن"),17,FADE)
 		for n in range(1,4):
 			var saved_slot:=Business.new()
@@ -318,7 +366,7 @@ func header() -> void:
 	button(h,tx("Home","خانه"),navigate.bind("home"),page=="home")
 	button(h,tx("CPU design","طراحی پردازنده"),navigate.bind("chip"),page=="chip")
 	button(h,tx("Supply","تجهیزات"),navigate.bind("market"),page=="market")
-	label(h,tx("%d sold","%d فروش")%b.sales,17,WHITE).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	mission_button=button(h,mission_text(),navigate.bind("missions"),page=="missions","",43,16)
 	wallet=label(h,"$ %d"%b.cash,22,GREEN,true)
 	wallet.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	save_label=button(h,save_text(),func()->void:
@@ -340,6 +388,7 @@ func previous() -> void:
 		journey.clear()
 		return
 	var dest:String=journey.pop_back() if journey else "home"
+	if dest=="trace": dest="missions"
 	if dest==page or dest=="place" or (dest in APPS+["terminal"] and not b.connected): dest="home"
 	page=dest
 	if dest=="brief": offer=b.offer
@@ -465,6 +514,7 @@ func explain(issue:String) -> String:
 		"Power":"توان برق کافی نیست. منبع تغذیه قوی‌تر نصب کن.",
 		"Thermal":"گرما بیش از حد است. خنک‌کننده قوی‌تر نصب کن.",
 		"Finish":"ابتدا نتیجه آموزش را تحویل بده یا حذف کن.",
+		"Upgrade":"سیستم را ارتقا بده و دو فروش انجام بده.",
 		"Complete":"اول یک مدل بفروش.",
 		"Expand":"ابتدا مرکز داده را ارتقا بده.",
 		"Keep":"برای آموزش باید حداقل %d دلار نگه داری."%b.reserve(),
@@ -484,13 +534,15 @@ func brief(v:Control) -> void:
 		var h:=row(v)
 		for i in 3:
 			button(h,tx("Offer %d","پیشنهاد %d")%(i+1),func()->void:offer=i,offer==i)
-	var j:=b.contract(offer)
+	var j:=b.job() if b.active else b.contract(offer)
 	if offer==2 and b.sales>=3:
 		label(v,tx("Pro tier   /   Try 24 GB and a faster GPU","سطح حرفه‌ای   /   رم ۲۴ و گرافیک قوی‌تر پیشنهاد می‌شود"),16,GOLD)
 	label(v,j.client,22,GREEN,true)
 	label(v,task_name(j.task),20)
 	var desc:=[tx("Predict next week's orders.","تعداد سفارش‌های هفته بعد را تخمین بزن."),tx("Route messages to the right team.","پیام‌ها را بر اساس موضوع به تیم درست بفرست."),tx("Detect flawed lenses from photos.","از روی عکس، لنزهای معیوب را پیدا کن.")]
-	label(v,desc[j.task],16,FADE)
+	if b.active and b.story.special>=0:
+		label(v,Campaign.TASKS[b.story.special][int(prefs.fa)],16,GOLD)
+	else: label(v,desc[j.task],16,FADE)
 	line(v)
 	metric(v,tx("Minimum accuracy","حداقل دقت"),"%d%%"%j.target)
 	metric(v,tx("Maximum latency","حداکثر زمان پاسخ"),tx("%d ms","%d میلی‌ثانیه")%j.limit)
@@ -498,7 +550,7 @@ func brief(v:Control) -> void:
 	line(v)
 	if b.active:
 		button(v,tx("Train model","آموزش مدل") if b.connected else tx("Open case","باز کردن کیس"),navigate.bind("train" if b.connected else "rig"),true)
-		if b.result.is_empty(): button(v,tx("Return contract","بازگرداندن سفارش"),func()->void:b.active=false)
+		if b.result.is_empty(): button(v,tx("Return contract","بازگرداندن سفارش"),b.cancel)
 	else:
 		button(v,tx("Accept contract","پذیرش سفارش"),func()->void:
 			b.active=true
@@ -589,6 +641,10 @@ func hardware(v:Control) -> void:
 
 func store(v:Control) -> void:
 	label(v,tx("Hardware store","فروشگاه قطعات"),25,WHITE,true)
+	if not b.story.done(3):
+		label(v,tx("Upgrade the PC and complete two sales.","سیستم را ارتقا بده و دو سفارش تحویل بده."),17,GOLD)
+		button(v,tx("View missions","مشاهدهٔ مأموریت‌ها"),navigate.bind("missions"),true)
+		return
 	label(v,tx("Purchases go to the case inventory.","قطعه خریداری‌شده را در کیس نصب کن."),16,FADE)
 	for i in 6:
 		var p:=b.hardware.part(i,1)
@@ -596,7 +652,7 @@ func store(v:Control) -> void:
 		button(v,names()[i]+"   /   "+p.title+"   •   "+details(i,p)+"    "+price,func()->void:
 			notice=explain(b.buy(i))
 			if not notice: notice=tx("Added to your collection.","به فهرست قطعات اضافه شد."),false,"",44,16)
-	label(v,tx("Sell once to unlock the store.","با اولین فروش، فروشگاه باز می‌شود.") if not b.sales else tx("Keep $%d for training.","برای آموزش %d دلار کنار بگذار.")%b.reserve(),16,GOLD)
+	label(v,tx("Keep $%d for training.","برای آموزش %d دلار کنار بگذار.")%b.reserve(),16,GOLD)
 	button(v,tx("Install in case","نصب در کیس"),navigate.bind("rig"),true)
 	button(v,tx("Design a CPU","طراحی پردازنده"),navigate.bind("chip"))
 
@@ -624,6 +680,13 @@ func lab(v:Control) -> void:
 	if b.lab and (b.site.linked() or not b.servers): button(v,tx("Toggle plants","نمایش یا حذف گیاهان"),func()->void:b.decor=not b.decor)
 	button(v,tx("Client inbox","سفارش‌های مشتریان"),navigate.bind("brief"))
 
+func curve(v:Control) -> void:
+	metric(v,tx("Accuracy by epoch","دقت در هر دور"),tx("Target %d%%","هدف %d%%")%b.job().target,GOLD)
+	var chart:=LearningCurve.new()
+	chart.setup(b)
+	v.add_child(chart)
+	label(v,tx("Grey is projected. A falling line means overfitting.","خاکستری پیش‌بینی است. افت خط یعنی بیش‌برازش."),15,FADE)
+
 func train(v:Control) -> void:
 	var j:=b.job()
 	label(v,tx("Training   /   ","آموزش   /   ")+task_name(j.task),22,WHITE,true)
@@ -633,6 +696,8 @@ func train(v:Control) -> void:
 		return
 	var r:=b.forecast() if b.result.is_empty() else b.result
 	if b.result.is_empty():
+		var graph:=panel(27,410,525,252,19)
+		curve(graph)
 		var fields:=[tx("Records","تعداد نمونه"),tx("Quality","کیفیت داده"),tx("Model","اندازه مدل"),tx("Epochs","دور آموزش")]
 		var options:=[["10k","20k","30k"],[tx("Raw","خام"),tx("Clean","پاک"),tx("Curated","منتخب")],[tx("Micro","کوچک"),tx("Base","متوسط"),tx("Large","بزرگ")],["2","4","6","8"]]
 		for i in 4:
@@ -644,6 +709,7 @@ func train(v:Control) -> void:
 		var ram:int=b.hardware.totals(b.slots).memory
 		metric(v,tx("Memory","حافظه"),"%d / %d GB"%[r.memory,ram],GOLD if r.memory>ram else WHITE)
 		metric(v,tx("Time at 1×","زمان در سرعت عادی"),tx("%d s","%d ثانیه")%ceili(r.duration/b.multiplier()))
+		if b.failure(prefs.fa): label(v,b.failure(prefs.fa),15,GOLD).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		line(v)
 	elif b.remaining>0:
 		timer=label(v,"",23,GREEN)
@@ -651,10 +717,12 @@ func train(v:Control) -> void:
 		meter.custom_minimum_size.y=32
 		meter.add_theme_stylebox_override("fill",style("188f80"))
 		v.add_child(meter)
-		var h:=row(v)
-		for rate in [1,4,16]:
-			button(h,"%d×"%rate,func()->void:speed=rate,speed==rate)
-		label(v,tx("You can leave this screen while training.","هنگام آموزش می‌توانی به خانه یا کارگاه بروی."),17,FADE)
+		curve(v)
+		stop_button=button(v,"",func()->void:b.stop_early(),false,"",36,16)
+		stop_button.disabled=true
+		label(v,tx("Stop at an even epoch. The run cost is already paid.","توقف در دور زوج ممکن است. هزینهٔ اجرا برنمی‌گردد."),15,FADE)
+		cooling(v)
+		button(v,tx("Manage servers","مدیریت سرورها"),navigate.bind("lab"))
 		return
 	else:
 		label(v,tx("Ready to ship","آماده تحویل") if r.pass else tx("Targets missed","هدف‌ها تأمین نشد"),24,GREEN if r.pass else GOLD)
@@ -667,10 +735,11 @@ func train(v:Control) -> void:
 	elif r.pass:
 		button(v,tx("Deliver model   +$%d","تحویل مدل و دریافت %d دلار")%j.reward,func()->void:
 			if b.sell():
-				page="lab"
+				b.story.update(b)
+				navigate("missions")
 				notice=tx("Delivered!  +$%d","سفارش تحویل شد. درآمد %d دلار")%j.reward,true)
 	else:
-		label(v,tx("Try cleaner data or a smaller model.","داده بهتر یا مدل کوچک‌تر را امتحان کن."),17,FADE)
+		label(v,b.failure(prefs.fa),16,GOLD).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		button(v,tx("Discard and retune","حذف نتیجه و تنظیم دوباره"),func()->void:b.result={},true)
 
 func _process(delta:float) -> void:
@@ -701,17 +770,29 @@ func _process(delta:float) -> void:
 		persist()
 		last_save=0
 	if b.remaining<=0: return
-	b.advance(delta*speed*(b.multiplier()))
+	var fault:=b.stressed()
+	b.advance(delta*b.clock_rate())
+	if fault!=b.stressed() and b.remaining>0:
+		beep(230)
+		if page in ["terminal","train"]: refresh()
+		if mission_button: mission_button.text=mission_text()
+	if stop_button:
+		var epoch:=b.epochs_done()
+		stop_button.disabled=epoch<2
+		stop_button.text=tx("Stop at epoch %d","پایان در دور %d")%(epoch-epoch%2) if epoch>=2 else tx("First checkpoint at epoch 2","اولین توقف پس از دور دوم")
 	if meter:
-		timer.text=tx("Training   /   %d s left","در حال آموزش   /   %d ثانیه مانده")%ceili(b.remaining/(speed*b.multiplier()))
+		timer.text=tx("Training   /   %d s left","در حال آموزش   /   %d ثانیه مانده")%ceili(b.remaining/(b.clock_rate()))
 		meter.value=100*(1-b.remaining/b.result.duration)
 	if b.remaining==0:
+		if page=="trace": page="train" if b.site.gui() else "terminal"
 		beep(990)
 		notice="" if page=="terminal" else tx("Training finished. Open your monitor.","آموزش تمام شد. مانیتور را باز کن.")
 		refresh()
 
 func _notification(what:int) -> void:
-	if what==NOTIFICATION_WM_CLOSE_REQUEST: persist()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:
+		music.stop()
+		persist()
 
 func _unhandled_key_input(e:InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo: return
@@ -721,7 +802,9 @@ func _unhandled_key_input(e:InputEvent) -> void:
 		prefs.apply(get_window())
 		refresh()
 	elif e.keycode==KEY_ESCAPE:
-		if page=="settings": prefs=Preferences.new()
+		if page=="settings":
+			prefs=Preferences.new()
+			set_music()
 		if page=="home": persist()
 		if page=="menu" and session: go("home")
 		elif page in MENUS or page=="home": go("menu")
@@ -927,7 +1010,7 @@ func status_line() -> void:
 	var j:=b.job()
 	var r:=b.forecast() if not b.result else b.result
 	var info:="ESTIMATE" if not b.result else ("READY" if r.pass else "FAILED")
-	if b.remaining>0: info="RUN %ds"%ceili(b.remaining/(speed*b.multiplier()))
+	if b.remaining>0: info="RUN %ds"%ceili(b.remaining/(b.clock_rate()))
 	terminal_status.text="%s  |  %s  |  ACC %d%% >= %d%%    LAT %d <= %d ms    -$%d   +$%d"%[j.client,info,r.accuracy,j.target,r.latency,j.limit,r.cost,j.reward]
 
 func run_cmd(raw:String) -> void:
@@ -945,9 +1028,6 @@ func run_cmd(raw:String) -> void:
 	if cmd=="desktop" and b.site.gui():
 		navigate("brief")
 		return
-	if cmd=="speed":
-		speed=4 if speed==1 else (16 if speed==4 else 1)
-		return
 	show_db=cmd=="db" or cmd.begins_with("index ")
 	var old_cash:=b.cash
 	var was_active:=b.active
@@ -959,7 +1039,9 @@ func run_cmd(raw:String) -> void:
 		nika=old_offer==0
 	elif cmd=="train" and not b.result: notice=response
 	elif cmd.begins_with("index "):
-		if b.site.db_jobs>old_jobs: notice=tx("Found the records! +$%d","ردیف‌ها پیدا شدند! %d دلار گرفتی.")%(b.cash-old_cash)
+		if b.site.db_jobs>old_jobs:
+			var hit:=OrderDatabase.execute(old_jobs,cmd.split(" ",false)[1])
+			notice=tx("Rows checked   %d → %d     +$%d","ردیف بررسی‌شده از %d به %d رسید   •   %d دلار")%[hit.scanned,hit.matches,b.cash-old_cash]
 		elif b.site.db_wait>0: notice=tx("Wait for the next request.","صبر کن تا درخواست بعدی برسد.")
 		else: notice=tx("Try the word after WHERE.","کلمه بعد از WHERE را امتحان کن.")
 	if cmd.begins_with("index ") and b.site.network(): response+="\n"+ForgeConsole.run(b,"db",prefs.fa)
@@ -978,3 +1060,115 @@ func help_panel(v:Control) -> void:
 	line(v)
 	label(v,tx("Your game saves automatically.","بازی به‌صورت خودکار ذخیره می‌شود."),16,GREEN)
 	button(v,tx("Go home","بازگشت به خانه"),navigate.bind("home"))
+
+func set_music() -> void:
+	music.volume_db=linear_to_db(maxf(.00001,prefs.music*.007))
+	music.stream_paused=prefs.music==0
+
+func difficulty_name(i:int) -> String:
+	return [tx("Easy","آسان"),tx("Normal","معمولی"),tx("Expert","حرفه‌ای")][i]
+
+func mission_text() -> String:
+	if b.stressed(): return tx("! Missions","! مأموریت‌ها")
+	if b.story.chapter==5: return tx("#1 Sandbox","بازی آزاد")
+	return tx("Missions %d/24","مأموریت %d/۲۴")%b.story.flags_to_count()
+
+func mission_log() -> void:
+	var c:=b.story
+	var lang:=int(prefs.fa)
+	var ch:=clampi(chapter_view,0,5)
+	var left:=panel(55,124,439,606,28)
+	var right:=panel(514,124,710,606,28)
+	label(left,tx("Your story","داستان تو"),29,WHITE,true)
+	metric(left,difficulty_name(c.difficulty),tx("%d sales","%d فروش")%b.sales,GREEN)
+	if c.chapter>=4:
+		metric(left,tx("Market rank","رتبهٔ بازار"),"#%d"%(1 if c.chapter==5 else 25-c.current()),GOLD)
+	line(left)
+	for i in 6:
+		var status:=tx("Locked","قفل") if i>c.chapter else (tx("Done","کامل") if i<c.chapter else tx("Active","فعال"))
+		button(left,"%02d   /   %s     •     %s"%[i+1,Campaign.CHAPTERS[i][lang],status],func()->void:chapter_view=i,i==ch,"",48,16)
+	if b.remaining>0 and not b.result.get("fixed",false):
+		button(left,tx("Cool down the rig","خنک کردن سیستم"),navigate.bind("trace"),true)
+	elif b.remaining==0 and b.cash<b.reserve()+100:
+		button(left,tx("Repair a circuit   +$45","تعمیر مدار   ۴۵ دلار"),navigate.bind("trace"),true)
+	label(right,Campaign.CHAPTERS[ch][lang],29,GREEN,true)
+	var letter:=label(right,Campaign.MESSAGES[ch][lang] if ch<=c.chapter else tx("Complete the previous chapter to open this message.","برای دیدن پیام، فصل قبلی را تمام کن."),18)
+	letter.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	line(right)
+	var next:=c.current()
+	if ch==5 and c.chapter==5:
+		label(right,tx("Market rank    #1     /     24 of 24","رتبهٔ اول بازار     •     ۲۴ از ۲۴"),25,GOLD,true)
+		button(right,tx("Continue in Sandbox","ادامه در بازی آزاد"),navigate.bind("home"),true)
+		button(right,tx("Find more contracts","سفارش‌های تازه"),navigate.bind("brief"))
+		return
+	if ch<5:
+		for i in range(Campaign.START[ch],Campaign.START[ch+1]):
+			var done:=c.done(i) and ch<=c.chapter
+			var status:=tx("Done","کامل") if done else (tx("Active","فعال") if i==next else tx("Locked","قفل"))
+			metric(right,Campaign.TASKS[i][lang],status,GREEN if done else (GOLD if i==next else FADE))
+	line(right)
+	metric(right,tx("Chapter reward","پاداش فصل"),Campaign.REWARDS[ch][lang],GOLD)
+	if ch==c.chapter and next<24:
+		if next in Campaign.JOBS:
+			var j:Array=Campaign.JOBS[next]
+			metric(right,str(j[0]),"%d%%   /   %d ms    •   $%d"%[j[2],j[3],j[4]],GREEN)
+		button(right,tx("Continue mission","ادامهٔ مأموریت"),mission_action.bind(next),true)
+		if next==3: button(right,tx("Find a second job","گرفتن سفارش دوم"),navigate.bind("brief"))
+		if next==20: button(right,tx("Install in case","نصب در کیس"),navigate.bind("rig"))
+		if next==7: button(right,tx("Connect WAN","اتصال WAN"),navigate.bind("wire"))
+	else: button(right,tx("Current chapter","فصل فعال"),func()->void:chapter_view=c.chapter,true)
+	if notice: label(right,notice,16,GOLD).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+
+func mission_action(i:int) -> void:
+	if i in Campaign.JOBS:
+		if not b.connected:
+			power()
+			return
+		if b.active and b.story.special!=i:
+			navigate("brief")
+			notice=tx("Deliver or return the current job first.","سفارش فعلی را تحویل بده یا پس بده.")
+			return
+		if not b.active: b.begin_story(i)
+		navigate("train")
+		return
+	match i:
+		0: navigate("market" if Site.NONE in b.site.state.slice(0,3) else "home")
+		1: power()
+		3,9,14,15,19: expand_page()
+		4,5,10:
+			navigate("rig")
+			slot={4:5,5:4,10:3}[i]
+		6,20: navigate("chip")
+		7:
+			if not b.site.ready(3): navigate("market")
+			elif not b.site.network(): navigate("wire")
+			else:
+				navigate("terminal")
+				if page=="terminal": open_tab(1)
+		16: navigate("wire")
+		17,18: navigate("lab")
+
+func cooling(v:Control) -> void:
+	if b.result.get("fixed",false):
+		label(v,tx("Cooling restored   /   2× throughput","خنک‌کاری فعال   •   سرعت دو برابر"),17,GREEN)
+		return
+	if b.stressed():
+		label(v,tx("Fan fault! Speed reduced to 45%.","خرابی فن! سرعت به ۴۵٪ رسید."),18,GOLD,true)
+	button(v,tx("Route the fan circuit   /   2× speed","مدار فن را وصل کن   •   سرعت دو برابر"),navigate.bind("trace"),true)
+
+func trace() -> void:
+	var v:=panel(399,140,482,520,35)
+	label(v,tx("Fan controller","مدار کنترل فن"),26,GREEN,true)
+	label(v,tx("Trace 1 to 6 in order. Drag or tap each contact.","از ۱ تا ۶ به ترتیب بکش یا روی هر نقطه بزن."),17)
+	label(v,tx("A wrong contact resets the circuit.","اگر اشتباه کنی از اول شروع می‌شود."),16,FADE)
+	var board:=TraceBoard.new()
+	v.add_child(board)
+	board.solved.connect(func()->void:
+		var training:=b.remaining>0
+		b.repair()
+		beep(1050)
+		if training: navigate("train")
+		else: navigate("missions")
+		notice=tx("Circuit repaired!","مدار تعمیر شد!")
+		refresh())
+	label(v,tx("Reward   /   2× training","پاداش   •   دو برابر شدن سرعت") if b.remaining>0 else tx("Repair fee   /   +$45","دستمزد تعمیر   •   ۴۵ دلار"),18,GOLD)

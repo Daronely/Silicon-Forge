@@ -9,7 +9,7 @@ static func slot(n:int) -> String:
 	return PATH if n==1 else "user://lab%d.json"%n
 
 static func write(b:Business,path:String=PATH) -> bool:
-	var data := {"schema":3,"saved_at":Time.get_unix_time_from_system(),"site":b.site.pack(),"workers":b.workers,"designs":b.hardware.designs}
+	var data := {"story":b.story.pack(),"schema":3,"saved_at":Time.get_unix_time_from_system(),"site":b.site.pack(),"workers":b.workers,"designs":b.hardware.designs}
 	for k in KEYS: data[k]=b.get(k)
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file: return false
@@ -58,6 +58,13 @@ static func read_into(b:Business,path:String=PATH) -> bool:
 	if data.schema==3:
 		if not data.get("site") is Dictionary or not site.restore(data.site): return false
 	else: site.migrate(int(data.lab),data.connected)
+	var story:=Campaign.new()
+	if data.has("story"):
+		if not story.restore(data.story) or (story.special>=0 and not data.active): return false
+	elif data.sales>0:
+		story.mark(2)
+		story.mark(3) # Preserve legacy shop access.
+	b.story=story
 	b.site=site
 	b.workers=int(workers)
 	for k in keys: b.set(k,data[k])

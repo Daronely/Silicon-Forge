@@ -1,6 +1,7 @@
 class_name Business
 extends RefCounted
 
+var story:=Campaign.new()
 var cash := 750
 var site:=Site.new()
 var sales := 0
@@ -37,10 +38,56 @@ func contract(choice:int) -> Dictionary:
 	return j
 
 func job() -> Dictionary:
-	return contract(offer)
+	return story.contract() if story.special>=0 else contract(offer)
 
 func forecast() -> Dictionary:
-	return Training.evaluate(hardware.totals(slots),job(),cfg)
+	var t:=hardware.totals(slots)
+	var r:=Training.evaluate(t,job(),cfg)
+	var heavy:=story.special in [11,12,13,21,22,23] or (offer==2 and sales>=3 and story.special<0)
+	if heavy:
+		# Large datasets saturate the starter PC. Keep energy billing independent of wall time.
+		r.duration=ceilf(r.duration*clampf(270.0/maxf(30,t.compute),1.25,5.0))
+	if sales>0 or heavy:
+		r.duration=ceilf(r.duration*[.65,1.0,1.45][story.difficulty])
+	r.pass=r.pass and story.requirement(self,false).is_empty()
+	return r
+
+func failure(fa:bool) -> String:
+	var r:=forecast() if not result else result
+	if r.memory>hardware.totals(slots).memory:
+		return ("رم کافی نیست. مدل کوچک‌تر یا رم بیشتر انتخاب کن." if fa else "Not enough RAM. Shrink the model or add memory.")
+	var rule:=story.requirement(self,fa)
+	if rule: return rule
+	if r.accuracy<job().target:
+		if cfg[3]>cfg[0]*2+4: return "بیش‌برازش! دورها را کم کن یا داده اضافه کن." if fa else "Overfitting! Lower epochs or add data."
+		return "دقت کم است. کیفیت داده و تعداد نمونه را بالا ببر." if fa else "Accuracy too low. Improve data quality or size."
+	if r.latency>job().limit:
+		return "پاسخ کند است. پردازندهٔ سریع‌تر یا مدل سبک‌تر لازم است." if fa else "Response too slow. Upgrade compute or shrink the model."
+	return ""
+
+func begin_story(i:int) -> bool:
+	if active or not connected or i!=story.current() or i not in Campaign.JOBS: return false
+	story.special=i
+	active=true
+	offer=0
+	return true
+
+func cancel() -> void:
+	if result: return
+	active=false
+	story.special=-1
+
+func stressed() -> bool:
+	return remaining>0 and result.get("fault",false) and not result.get("fixed",false) and remaining<=result.duration*.75
+
+func clock_rate() -> float:
+	return multiplier()*(.45 if stressed() else (2.0 if result.get("fixed",false) else 1.0))
+
+func repair() -> void:
+	if remaining>0:
+		result.fixed=true
+	elif cash<reserve()+100:
+		cash+=45
 
 func fit(i:int,tier:int) -> String:
 	if not site.ready(1): return "Install the PC first."
@@ -78,6 +125,8 @@ func start() -> String:
 	if not r.pass and cash-r.cost<reserve(): return "Reserve $%d for a qualifying run."%reserve()
 	cash-=r.cost
 	result=r
+	var t:=hardware.totals(slots)
+	result.fault=r.duration>=20 and (story.difficulty==2 or (story.difficulty==1 and (t.heat>.8*t.cooling or t.watts>.85*t.power)))
 	remaining=r.duration
 	return ""
 
@@ -86,7 +135,10 @@ func advance(seconds:float) -> void:
 
 func sell() -> bool:
 	if remaining>0 or not result.get("pass",false): return false
+	if story.special>=0: story.mark(story.special)
+	elif offer==0 and sales==0: story.mark(2)
 	cash+=job().reward
+	story.special=-1
 	sales+=1
 	offer=0
 	active=false
@@ -146,7 +198,7 @@ func fabricate(spec:Array) -> String:
 	return ""
 
 func buy(i:int) -> String:
-	if sales==0: return "Complete a sale to unlock."
+	if not story.done(3): return "Upgrade and make two sales."
 	if owned.has(i+6): return "Already owned."
 	var cost:=hardware.part(i,1).price
 	if cash-cost<reserve(): return "Insufficient funds."
@@ -176,3 +228,17 @@ func host(delta:float) -> int:
 
 func multiplier() -> float:
 	return 1.0+lab*.5+workers*.75+(0.5 if site.ready(6) else 0.0)
+
+func epochs_done() -> int:
+	if result.is_empty(): return 0
+	return floori(cfg[3]*(1.0-remaining/maxf(1,result.duration)))
+
+func stop_early() -> bool:
+	if remaining<=0 or epochs_done()<2: return false
+	var checkpoint:=epochs_done() - epochs_done()%2
+	var paid:int=result.cost
+	cfg[3]=checkpoint
+	result=forecast()
+	result.cost=paid
+	remaining=0
+	return true

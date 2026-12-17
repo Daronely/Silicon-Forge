@@ -7,20 +7,22 @@ var fa:=true
 var full:=false
 var resolution:=1
 var volume:=2
+var music:=45
 var shadows:=true
 
 func _init() -> void:
 	var config:=ConfigFile.new()
 	if config.load(FILE)==OK:
-		for k in ["fa","full","resolution","volume","shadows"]:
+		for k in ["fa","full","resolution","volume","music","shadows"]:
 			set(k,config.get_value("options",k,get(k)))
 	resolution=clampi(resolution,0,SIZES.size()-1)
 	volume=clampi(volume,0,4)
+	music=clampi(music,0,100)
 
 func apply(window:Window,save:bool=true) -> void:
 	if save:
 		var config:=ConfigFile.new()
-		for k in ["fa","full","resolution","volume","shadows"]:
+		for k in ["fa","full","resolution","volume","music","shadows"]:
 			config.set_value("options",k,get(k))
 		config.save(FILE)
 	if DisplayServer.get_name()=="headless": return

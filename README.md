@@ -2,7 +2,7 @@
 
 **از یک اتاق خالی تا مرکز داده** · A bilingual 3D computer-building and data center sim
 
-[دانلود مستقیم برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/download/v0.4.0/SiliconForge.exe) · [یادداشت انتشار و SHA-256](https://github.com/Daronely/Silicon-Forge/releases/tag/v0.4.0) · [English](#play-in-english) · [داستان](STORY.md) · [راهنمای توسعه با هوش مصنوعی](PROMPT.md)
+[دانلود مستقیم برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge.exe) · [لینوکس Debian و Ubuntu نسخهٔ amd64](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge-amd64.deb) · [یادداشت انتشار و SHA-256](https://github.com/Daronely/Silicon-Forge/releases/tag/v0.5.0) · [English](#play-in-english) · [داستان](STORY.md) · [راهنمای توسعه با هوش مصنوعی](PROMPT.md)
 
 ![منوی فارسی سیلیکون فورج](docs/menu.png)
 
@@ -30,6 +30,26 @@
 | --- | --- |
 | ![پشت دستگاه‌ها](docs/wiring.png) | ![سفارش‌ها در ترمینال](docs/terminal.png) |
 
+## مسیر داستان در نسخهٔ ۰٫۵
+
+از بالای صفحه «مأموریت» را باز کن و «ادامهٔ مأموریت» را بزن. در بازی جدید می‌توانی سختی را انتخاب کنی. در حالت آسان خرابی فن غیرفعال است.
+
+| فصل | اتفاق اصلی | جایزه |
+| --- | --- | --- |
+| اتاق خالی | رایانه را روشن کن، به نیکا کمک کن و پس از ارتقا فروش دوم را انجام بده | فروشگاه قطعات |
+| کارگاه | مصرف و گرما را کنترل کن، پردازنده بساز و سفارش‌های گلخانه را ایندکس کن | ۱۵۰ دلار |
+| استارتاپ | ایراد قطعات کارخانهٔ وِلا را از روی عکس پیدا کن | ۳۰۰ دلار |
+| مرکز داده | شبکه را بساز و سرورها را بین آموزش و اجاره تقسیم کن | ۵۰۰ دلار |
+| امپراتوری سیلیکون | در محدودیت ۲۲۰ وات رقابت کن و آزمون آخر را ببر | رتبهٔ اول و بازی آزاد |
+
+| پیام نیکا و مأموریت‌های کارگاه | مدار فن |
+| --- | --- |
+| ![دفتر مأموریت](docs/missions.png) | ![مسیر مدار](docs/trace.png) |
+
+در میزکار حرفه‌ای نمودار دقت را ببین. با افت دقت می‌توانی از آخرین دور زوج کامل‌شده استفاده کنی. هزینهٔ آزمایش از قبل پرداخت شده. اگر فن کند شد، نقطه‌های ۱ تا ۶ مدار را به‌ترتیب وصل کن تا سرعت دو برابر شود. اگر پولت کم شد از صفحهٔ مأموریت‌ها مدار تعمیر کن و ۴۵ دلار بگیر.
+
+![نمودار آموزش، محدودیت فن و توقف زودهنگام](docs/inference.png)
+
 ## با اولین درآمد چه بسازم؟
 
 - **پردازنده** — برای شروع ۸ هسته، ۳٫۲ گیگاهرتز، ۷ نانومتر و سوکت A را امتحان کن. طراحی ۲۰ دلار هزینه دارد. قیمت تولید را هم پیش از ساخت ببین. پردازنده را در کیس نصب کن.
@@ -40,9 +60,21 @@
 | --- | --- |
 | ![چهار هستهٔ بزرگ](docs/chip.png) | ![شانزده هستهٔ کوچک](docs/chip16.png) |
 
+## Linux · Debian / Ubuntu amd64
+
+[Download the amd64 package](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge-amd64.deb). From the download directory run the following command, then launch Silicon Forge from Games.
+
+```sh
+sudo apt install ./SiliconForge-amd64.deb
+```
+
+Linux saves default to `~/.local/share/godot/app_userdata/Silicon Forge/`. Use a recent x86-64 distribution with OpenGL 3.3.
+
 ## Play in English
 
-Download the [portable Windows x64 executable](https://github.com/Daronely/Silicon-Forge/releases/download/v0.4.0/SiliconForge.exe). It is unsigned and requires OpenGL 3.3. Choose English on the title screen, start in an empty slot and follow Nika’s message. Order the $440 starter kit. Click the desk box, then a highlighted spot. Once built, place the PC and monitor the same way. Power on, match both AC cables and HDMI, then boot again. Click the monitor to accept the greenhouse job, train and deliver. All commands have a button-driven path.
+Download the [portable Windows x64 executable](https://github.com/Daronely/Silicon-Forge/releases/download/v0.5.0/SiliconForge.exe). It is unsigned and requires OpenGL 3.3. Choose English on the title screen, start in an empty slot and follow Nika’s message. Order the $440 starter kit. Click the desk box, then a highlighted spot. Once built, place the PC and monitor the same way. Power on, match both AC cables and HDMI, then boot again. Click the monitor to accept the greenhouse job, train and deliver. Open Missions to follow 24 objectives across five chapters. Choose a difficulty per save. Use the fan puzzle to boost training, watch the accuracy curve on the Pro desktop and stop on an even epoch before accuracy falls. Low on cash? Look for a $45 circuit repair in Missions. After the final benchmark, your lab stays playable in Sandbox.
+
+**Soundtrack** · [Retroracing Nightlife](https://opengameart.org/content/retroracing-nightlife) by Bogart VGM, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Converted to Ogg Vorbis with short fades for looping. Settings has an independent music slider and master volume.
 
 | Control | Action |
 | --- | --- |
@@ -60,15 +92,13 @@ Download the [portable Windows x64 executable](https://github.com/Daronely/Silic
 
 ## Development
 
-Open `project.godot` in Godot 4.7.2 stable and press F5. Install the matching export templates for Windows. The simulation runs locally with fictional workloads and no external AI service.
+Open `project.godot` in Godot 4.7.2 stable and press F5. Install the matching Linux and Windows export templates. On a Debian-based build host with dpkg-deb and Bash, run the full test suite and build both artifacts with one command.
 
 ```sh
-godot --headless --import
-godot --headless -s tests/run.gd
-godot --headless -s tests/layout.gd
-mkdir -p build
-godot --headless --export-release Windows build/SiliconForge.exe
+./tools/release.sh
 ```
+
+The simulation runs locally with fictional workloads and no external AI service. Build outputs and SHA-256 checksums go to `build/`.
 
 [Contributor guide](AGENTS.md) · [AI handoff](PROMPT.md) · [Story](STORY.md) · [Simulation math](docs/simulation.md)
 

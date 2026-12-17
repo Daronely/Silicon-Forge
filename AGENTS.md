@@ -10,3 +10,5 @@ Use Godot 4.7.2 and typed GDScript. Keep scenes and editable resources in text f
 - World builds the 3D scene and emits slot selections. Interface provides shared bilingual controls. Main binds the HUD and simulation. Tutorial supplies context-sensitive instructions.
 
 Run `godot --headless --import` followed by `godot --headless -s tests/run.gd`. Run `godot --headless -s tests/layout.gd` in both-language layout checks. Check output for script errors. Tests use a separate save. For visual changes run the game and check camera controls and all four panels at 1280 × 800. Follow README.md for export.
+
+Every release from 0.5 onward ships both Windows x64 and Debian amd64. Run tools/release.sh with matching Godot templates, check logs, then smoke-test both artifacts. Attach SiliconForge.exe, SiliconForge-amd64.deb, SHA256SUMS.txt and docs/*.txt to the same release. Verify both remote digests. Preserve the music attribution when distributing the game.

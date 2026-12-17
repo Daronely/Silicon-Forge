@@ -1,12 +1,16 @@
 # Continue Silicon Forge
 
-Use this brief when picking up the project. Read [AGENTS.md](AGENTS.md), [the player guide](README.md), [the story](STORY.md) and [simulation rules](docs/simulation.md). Check the current branch, uncommitted work and latest release. The baseline described here is v0.4.0. Follow the user's current task and preserve unrelated changes.
+Use this brief when picking up the project. Read [AGENTS.md](AGENTS.md), [the player guide](README.md), [the story](STORY.md) and [simulation rules](docs/simulation.md). Check the current branch, uncommitted work and latest release. The baseline described here is v0.5.0. Follow the user's current task and preserve unrelated changes.
 
 ## What the player should experience
 
 You are maintaining an original single-player 3D game in Godot 4.7.2 and typed GDScript. The owner speaks Persian. Keep Persian and English equally playable. A young first-time player should be able to complete a sale with a mouse and no knowledge of hardware, command syntax or machine learning. All workloads are simulated locally.
 
 Walk through a fresh slot before changing onboarding. Nika asks for a forecast. Buy the $440 kit from $750. Pick up the delivered desk, choose a marked location and wait for construction. Place the case and monitor. Attempt power, match two AC leads and HDMI, boot and accept the greenhouse job. Train, check both targets and deliver. A player can skip guidance and choose a different customer. The first OS is monochrome. Pro unlocks a desktop. Wi-Fi enables database work. Rooms and racks enable a choice between rent and training capacity.
+
+## Campaign and audio
+
+Keep the 24 bit indices in campaign.gd stable. Chapter changes award their bonus once. Story offers use Campaign.special alongside the regular inbox. Validate story conditions in Business, including at early stop. Add a complete run to tests/campaign.gd for any new contract. Difficulty and mission state belong to the slot. Music volume belongs to preferences.gd. Preserve docs/MUSIC.txt and the accessible click alternative to dragging in trace_board.gd. Keep the live chart and projected accuracy in learning_curve.gd consistent with Training.evaluate.
 
 ## Where to work
 
@@ -31,15 +35,15 @@ Walk through a fresh slot before changing onboarding. Nika asks for a forecast. 
 
 Reproduce the problem, define what a player should see, add a regression check, make the smallest coherent change and play through it. For example, test that cancelling a desk placement leaves the cash unchanged, then save, reload and place it on a different marker. For a new story beat, check STORY.md and mark proposals clearly until shipped.
 
-Run from the repository root with matching Windows export templates installed for the last command.
+Run from the repository root with matching Windows and Linux templates and dpkg-deb available.
 
 ```sh
 godot --headless --import
 godot --headless -s tests/run.gd
 godot --headless -s tests/layout.gd
 git diff --check
-mkdir -p build
-godot --headless --export-release Windows build/SiliconForge.exe
+godot --headless -s tests/campaign.gd
+./tools/release.sh
 ```
 
-Inspect logs for script errors. Smoke-test a fresh slot, an old save, an interrupted delivery, Esc, the guide, a first sale, fullscreen and both languages. Check the exported executable and its icon. Say which platform you actually tested. Refresh screenshots and docs when the flow changes. For a requested release, match the project version and tag, attach the embedded EXE, SHA-256 and third-party notices and verify the published asset digest. Report changes, tests and remaining limitations in Persian.
+Inspect logs for script errors. Smoke-test a fresh slot, an old save, an interrupted delivery, Esc, the guide, a first sale, fullscreen and both languages. Check the exported executable and its icon. Say which platform you actually tested. Refresh screenshots and docs when the flow changes. For a requested release, match the project version and tag, attach the embedded Windows EXE and Debian amd64 package, SHA-256 list and third-party notices and verify the published asset digest. Report changes, tests and remaining limitations in Persian.

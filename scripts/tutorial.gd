@@ -10,8 +10,8 @@ static func step(b:Business) -> int:
 	return 5
 
 static func hint(b:Business,fa:bool) -> String:
-	var en:=["Click the monitor to choose a client.","Training now. Open Train to speed up.","Check your results on the monitor.","Open the case and install the six parts.","Connect the power and cooling in the case.","Open Train and match the client targets."]
-	var f:=["برای انتخاب سفارش روی مانیتور بزن.","برای افزایش سرعت، بخش آموزش را باز کن.","نتیجه را روی مانیتور بررسی کن.","کیس را باز کن و شش قطعه را نصب کن.","در کیس، برق و خنک‌کننده را وصل کن.","در بخش آموزش به هدف‌های مشتری برس."]
+	var en:=["Click the monitor to choose a client.","Training now. Route the fan circuit for double speed.","Check your results on the monitor.","Open the case and install the six parts.","Connect the power and cooling in the case.","Open Train and match the client targets."]
+	var f:=["برای انتخاب سفارش روی مانیتور بزن.","برای سرعت دو برابر، مدار فن را وصل کن.","نتیجه را روی مانیتور بررسی کن.","کیس را باز کن و شش قطعه را نصب کن.","در کیس، برق و خنک‌کننده را وصل کن.","در بخش آموزش به هدف‌های مشتری برس."]
 	return f[step(b)] if fa else en[step(b)]
 
 static func phase(b:Business) -> int:

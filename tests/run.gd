@@ -107,6 +107,9 @@ func test() -> void:
 	DirAccess.remove_absolute(file)
 	cpu.cash=1000
 	cpu.sales=1
+	check(cpu.buy(3)!="","shop locked")
+	cpu.sales=2
+	cpu.story.update(cpu)
 	check(cpu.buy(3)=="" and cpu.cash==860 and cpu.buy(3)!="","store")
 	check(cpu.add_server()!="" and cpu.order(4)=="","hosting locked")
 	cpu.progress(14)
@@ -201,8 +204,7 @@ func test() -> void:
 	check(scene.page=="brief","desktop boot")
 	click(scene,"Accept contract")
 	click(scene,"Start training")
-	click(scene,"16×")
-	scene._process(2.0)
+	scene._process(10.0)
 	click(scene,"Deliver model")
 	check(scene.b.sales==2,"desktop loop")
 	click(scene,"Menu")

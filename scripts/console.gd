@@ -26,7 +26,7 @@ static func run(b:Business,raw:String,fa:bool) -> String:
 			return "OK  %s  /  $%d"%[b.job().client,b.job().reward]
 		"cancel":
 			if b.result: return "Run pending. Use sell or discard."
-			b.active=false
+			b.cancel()
 			return "OK"
 		"tune":
 			if b.result: return "Finish this run first."

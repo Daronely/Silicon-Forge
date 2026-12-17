@@ -25,7 +25,7 @@ func run() -> void:
 		ui.b.active=true
 		ui.b.sales=6
 		ui.prefs.fa=lang
-		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market","help","shell","data","upgrade","intro","placement","first","reward","active"]:
+		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market","help","missions","trace","fault","shell","data","upgrade","intro","placement","first","reward","active"]:
 			ui.welcome=false
 			if page in ["shell","data","upgrade","first","reward","active"]:
 				ui.b.active=page=="active"
@@ -34,7 +34,19 @@ func run() -> void:
 				ui.open_tab({"shell":3,"data":1,"upgrade":2}.get(page,0))
 				if page=="reward": ui.receipt=320
 				ui.refresh()
+			elif page=="trace":
+				ui.b.cash=10
+				ui.go("trace")
+				ui.b.cash=5000
+			elif page=="fault":
+				ui.b.cfg=[2,2,2,8]
+				ui.b.story.difficulty=2
+				ui.b.start()
+				ui.b.advance(ui.b.remaining*.35)
+				ui.go("train")
 			elif page=="intro":
+				ui.b.result={}
+				ui.b.remaining=0
 				ui.b.sales=0
 				ui.welcome=true
 				ui.go("home")
@@ -51,6 +63,9 @@ func run() -> void:
 				ui.refresh()
 			await process_frame
 			await process_frame
+			if page=="fault":
+				ui.b.remaining=0
+				ui.b.result={}
 			screens+=1
 			for panel in ui.hud.get_children():
 				if not panel is Panel: continue

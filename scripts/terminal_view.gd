@@ -88,7 +88,7 @@ func client() -> void:
 		ui.meter.custom_minimum_size.y=32
 		ui.meter.add_theme_stylebox_override("fill",ui.style("8d98a6"))
 		body.add_child(ui.meter)
-		command(t("Change speed   /   %d×","تغییر سرعت   /   %d×")%ui.speed,"speed",false)
+		ui.cooling(body)
 		return
 	if b.result:
 		if r.pass:
@@ -97,12 +97,12 @@ func client() -> void:
 			command(t("Deliver   +$%d","تحویل و دریافت %d دلار")%j.reward,"sell")
 		else:
 			title(t("Try another run","دوباره تلاش کن"))
-			copy(t("The model missed a target. Discard this run and adjust the settings.","این مدل به هدف نرسید. نتیجه را پاک کن و تنظیمات را تغییر بده."))
+			copy(b.failure(fa))
 			command(t("Discard failed run","پاک کردن نتیجه ناموفق"),"discard")
 	else:
 		title(ui.task_name(j.task))
 		var ok:bool=r.pass and r.memory<=b.hardware.totals(b.slots).memory
-		copy(t("Settings look good. Start training and wait for the progress bar to fill.","تنظیمات مناسب است. آموزش را شروع کن و صبر کن تا نوار پر شود.") if ok else t("Try a different preset or choose an easier job.","تنظیم دیگری امتحان کن یا سفارش آسان‌تری بگیر."))
+		copy(t("Settings look good. Start training and wait for the progress bar to fill.","تنظیمات مناسب است. آموزش را شروع کن و صبر کن تا نوار پر شود.") if ok else b.failure(fa))
 		command(t("Train   /   $%d","شروع آموزش   /   %d دلار")%r.cost,"train",ok)
 		var actions:HBoxContainer=ui.row(body)
 		key(actions,t("Switch preset","تغییر تنظیمات"),ui.run_cmd.bind("tune"),not ok)
@@ -114,6 +114,7 @@ func client() -> void:
 
 func database() -> void:
 	title(t("Find records faster","جست‌وجوی سریع در داده‌ها"))
+	if b.sales>=2 and b.site.db_jobs==0: copy(Campaign.MESSAGES[1][int(fa)])
 	if not b.site.network():
 		copy(t("You need Wi-Fi. Buy a router in Supply, put it on the wall and connect WAN.","اول مودم را از تجهیزات بخر. آن را روی دیوار نصب کن و کابل اینترنت را به WAN وصل کن."))
 		key(body,t("Open Supply","خرید تجهیزات"),ui.navigate.bind("market"),true)
