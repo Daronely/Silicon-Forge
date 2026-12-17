@@ -13,8 +13,8 @@ func run() -> void:
 	ui.session=true
 	ui.b.cash=5000
 	ui.b.sales=6
-	ui.b.upgrade()
-	ui.b.upgrade()
+	ui.b.site.migrate(2,true)
+	ui.b.lab=2
 	for i in 4: ui.b.add_server()
 	ui.b.fabricate([3,2,2,1])
 	for i in 6: ui.b.fit(i,1)
@@ -23,8 +23,11 @@ func run() -> void:
 	ui.b.offer=2
 	for lang in [true,false]:
 		ui.prefs.fa=lang
-		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip"]:
+		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market"]:
 			ui.go(page)
+			if page=="market":
+				ui.order_page=1
+				ui.refresh()
 			if page=="rig":
 				ui.slot=1
 				ui.refresh()

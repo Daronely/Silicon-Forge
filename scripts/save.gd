@@ -9,7 +9,7 @@ static func slot(n:int) -> String:
 	return PATH if n==1 else "user://lab%d.json"%n
 
 static func write(b:Business,path:String=PATH) -> bool:
-	var data := {"schema":2,"workers":b.workers,"designs":b.hardware.designs}
+	var data := {"schema":3,"saved_at":Time.get_unix_time_from_system(),"site":b.site.pack(),"workers":b.workers,"designs":b.hardware.designs}
 	for k in KEYS: data[k]=b.get(k)
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file: return false
@@ -29,7 +29,7 @@ static func integers(v:Variant,limits:Array) -> bool:
 static func read_into(b:Business,path:String=PATH) -> bool:
 	if not FileAccess.file_exists(path): return false
 	var data:Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not data is Dictionary or data.get("schema") not in [1.0,2.0]: return false
+	if not data is Dictionary or data.get("schema") not in [1.0,2.0,3.0]: return false
 	var keys:=OLD if data.schema==1 else KEYS
 	if not data.has_all(keys): return false
 	var designs:Variant=data.get("designs",[])
@@ -54,7 +54,15 @@ static func read_into(b:Business,path:String=PATH) -> bool:
 	if data.get("offer",0)<0 or data.get("offer",0)>2: return false
 	if data.get("servers",0)>2*data.lab or data.get("servers",0)<0: return false
 	if data.remaining>0 and data.result.is_empty(): return false
+	var site:=Site.new()
+	if data.schema==3:
+		if not data.get("site") is Dictionary or not site.restore(data.site): return false
+	else: site.migrate(int(data.lab),data.connected)
+	b.site=site
 	b.workers=int(workers)
 	for k in keys: b.set(k,data[k])
 	b.hardware.designs=designs
+	if data.get("saved_at") is float:
+		var elapsed:=Time.get_unix_time_from_system()-float(data.saved_at)
+		if elapsed>=1: b.progress(minf(60.0,elapsed))
 	return true

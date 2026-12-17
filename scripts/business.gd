@@ -1,12 +1,13 @@
 class_name Business
 extends RefCounted
 
-var cash := 400
+var cash := 750
+var site:=Site.new()
 var sales := 0
 var active := false
 var connected := false
 var slots := [-1,-1,-1,-1,-1,-1]
-var owned := [0,1,2,3,4,5]
+var owned := []
 var cfg := [0,1,0,4]
 var result := {}
 var remaining := 0.0
@@ -42,6 +43,7 @@ func forecast() -> Dictionary:
 	return Training.evaluate(hardware.totals(slots),job(),cfg)
 
 func fit(i:int,tier:int) -> String:
+	if not site.ready(1): return "Install the PC first."
 	if not result.is_empty(): return "Finish this run first."
 	if tier in [1,2,3] and sales < 1: return "Complete a sale to unlock."
 	if tier in [2,3] and (lab == 0 or i not in [1,2]): return "Expand the lab to fabricate chips."
@@ -56,11 +58,16 @@ func fit(i:int,tier:int) -> String:
 	cash -= price
 	slots[i]=tier
 	connected=false
+	site.powered=false
 	return ""
 
 func plug() -> String:
+	if not site.basic(): return "Install the PC first."
 	var issue := hardware.check(slots)
+	if issue.is_empty() and not (site.cables[0] and site.cables[1] and site.cables[2]):
+		issue="Missing cables."
 	connected=issue.is_empty()
+	site.powered=connected
 	return issue
 
 func start() -> String:
@@ -86,23 +93,54 @@ func sell() -> bool:
 	result={}
 	return true
 
-func upgrade() -> bool:
-	if sales<1 or lab>=2 or cash<200+reserve(): return false
-	cash-=200
-	lab+=1
-	decor=true
-	return true
-
 func reserve() -> int:
-	return 75 if sales<6 else 200
+	return site.reserve()+(75 if sales<6 else 200)
+
+func order(i:int) -> String:
+	if site.state[i]!=Site.NONE: return "Already owned."
+	if not site.allowed(i): return "Missing prerequisite."
+	var left:=cash-int(Site.PRICES[i])
+	if left<reserve()-(int(Site.PRICES[i]) if i<3 else 0): return "Insufficient funds."
+	cash=left
+	site.order(i)
+	return ""
+
+func progress(delta:float) -> Array:
+	var done:=site.tick(delta)
+	for i in done:
+		if not site.ready(i): continue
+		match i:
+			Site.Item.KIT:
+				for k in 6:
+					if not owned.has(k): owned.append(k)
+					slots[k]=0
+			Site.Item.PRO:
+				if 9 not in owned: owned.append(9)
+				slots[3]=1
+			Site.Item.ROOM, Site.Item.ANNEX:
+				lab+=1
+				decor=true
+	return done
+
+func database_query(column:String) -> String:
+	if not connected: return "Power on first."
+	if not site.network(): return "Connect Wi-Fi."
+	if site.db_wait>0: return "Busy"
+	var result_set:=OrderDatabase.execute(site.db_jobs,column)
+	if result_set.is_empty(): return "Wrong index."
+	site.db_wait=8.0
+	var fee:=15+(site.racks()*10 if site.linked() else 0)
+	cash+=fee
+	site.db_jobs+=1
+	return "INDEX HIT   %d -> %d rows    +$%d"%[result_set.scanned,result_set.matches,fee]
 
 func fabricate(spec:Array) -> String:
 	if hardware.designs.has(spec): return "Already owned."
 	if spec[0]==3 and sales<2: return "Deliver two jobs first."
 	if spec[2]==2 and lab==0: return "Expand your lab first."
 	var p:=Hardware.design(spec)
-	if cash-p.price<reserve(): return "Insufficient funds."
-	cash-=p.price
+	if cash-(p.price+20)<reserve(): return "Insufficient funds."
+	cash-=p.price+20
 	owned.append(1+6*(4+hardware.designs.size()))
 	hardware.designs.append(spec.duplicate())
 	return ""
@@ -117,14 +155,15 @@ func buy(i:int) -> String:
 	return ""
 
 func add_server() -> String:
-	if servers>=lab*2: return "Expand your lab first."
+	if not site.linked(): return "Connect rack."
+	if servers>=site.racks()*2: return "Expand your lab first."
 	if cash-250<reserve(): return "Insufficient funds."
 	servers+=1
 	cash-=250
 	return ""
 
 func host(delta:float) -> int:
-	if servers==0: return 0
+	if servers==0 or not site.linked(): return 0
 	income_clock+=delta
 	if workers==servers:
 		income_clock=fmod(income_clock,20)
@@ -136,4 +175,4 @@ func host(delta:float) -> int:
 	return paid
 
 func multiplier() -> float:
-	return 1.0+lab*.5+workers*.75
+	return 1.0+lab*.5+workers*.75+(0.5 if site.ready(6) else 0.0)

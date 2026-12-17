@@ -4,7 +4,7 @@ Use Godot 4.7.2 and typed GDScript. Keep scenes and editable resources in text f
 
 - scripts/part.gd describes resources/part0.tres through part11.tres. Keep slot order stable because saves reference numeric IDs.
 - Hardware handles compatibility and fabricated variants. Training is deterministic. Business owns the economy and run state. These classes must run without a scene tree.
-- Save writes JSON schema 2 and migrates schema 1. Preferences stores display and language settings separately. Add migrations and round-trip tests when changing fields.
+- Save writes JSON schema 3 and migrates 1 and 2. Keep Site item IDs and port indices stable. Site tracks orders, installation and wiring. ForgeConsole interprets game commands only. Preferences stores display and language settings separately. Add migrations and round-trip tests when changing fields.
 - World builds the 3D scene and emits slot selections. Interface provides shared bilingual controls. Main binds the HUD and simulation. Tutorial supplies context-sensitive instructions.
 
 Run `godot --headless --import` followed by `godot --headless -s tests/run.gd`. Run `godot --headless -s tests/layout.gd` in both-language layout checks. Check output for script errors. Tests use a separate save. For visual changes run the game and check camera controls and all four panels at 1280 × 800. Follow README.md for export.

@@ -2,6 +2,10 @@ class_name World
 extends Node3D
 
 var rack_count:=1
+var site:=Site.new()
+var shift:=Vector3.ZERO
+var building:Array[Node3D]=[]
+var room_level:=0
 signal station(target:String)
 var stage:="title"
 var base:=Vector3.ZERO
@@ -107,12 +111,17 @@ func update_camera() -> void:
 func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 	for child in room.get_children(): child.queue_free()
 	bars.clear()
-	rack_count=level+1
+	rack_count=site.racks()
+	room_level=level
+	shift=Vector3(0,0,(site.position-1)*1.12)
+	closed.position=shift
+	rig.position=shift
+	building.clear()
 	var accent:String=[MINT,"ff8952","b084ff"][theme]
 	accent_lamp.light_color=Color(accent)
-	desk(accent)
+	desk(accent if site.powered else STEEL)
 	for j in servers:
-		box(room,Vector3(3.43,.36+(j%2)*.6,-.38+floori(j/2.0)*1.46),Vector3(.98,.18,.05),accent,true)
+		box(room,Vector3(4.85+floori(j/2.0)*1.68,.36+(j%2)*.6,-1.86),Vector3(.98,.18,.05),accent,true)
 	box(room,Vector3(0,-0.25,0),Vector3(9.2,0.44,7.2),INK)
 	for x in range(-4,5):
 		for z in range(-3,4):
@@ -137,30 +146,59 @@ func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 			box(room,Vector3(x,1.61+j*.15,-3.18),Vector3(.08,.04,.02),AMBER if (i+j)%3==0 else BLUE,true)
 	for x in [-1.56,.76]:
 		box(room,Vector3(x,2.4,-3.13),Vector3(.08,1.82,.14),INK)
-	# Storage and instrument rack
-	for i in 3:
-		var z:=-2.25+i*1.38
-		box(room,Vector3(-3.88,.69,z),Vector3(1,1.26,1.32),INK)
-		for j in 3:
-			box(room,Vector3(-3.35,.29+j*.39,z),Vector3(.09,.34,1.21),STEEL)
-			box(room,Vector3(-3.29,.35+j*.39,z),Vector3(.04,.045,.43),ICE)
-	for y in [1.36,2.62]:
-		box(room,Vector3(-3.95,y,-.9),Vector3(1.2,.12,4.15),"b57851")
-		for i in 7:
-			var h:=.26+.09*(i%4)
-			box(room,Vector3(-3.96,y+.06+h/2,-2.55+i*.53),Vector3(.66,h,.46),[ICE,INK,AMBER,STEEL][i%4])
-			box(room,Vector3(-3.62,y+.19,-2.55+i*.53),Vector3(.03,.06,.22),INK)
-	for i in range(1+level):
-		var x:=3.43
-		var z:=-2.6+i*1.46
+	if level>0:
+		# Storage and instrument rack
+		for i in 3:
+			var z:=-2.25+i*1.38
+			box(room,Vector3(-3.88,.69,z),Vector3(1,1.26,1.32),INK)
+			for j in 3:
+				box(room,Vector3(-3.35,.29+j*.39,z),Vector3(.09,.34,1.21),STEEL)
+				box(room,Vector3(-3.29,.35+j*.39,z),Vector3(.04,.045,.43),ICE)
+		for y in [1.36,2.62]:
+			box(room,Vector3(-3.95,y,-.9),Vector3(1.2,.12,4.15),"b57851")
+			for i in 7:
+				var h:=.26+.09*(i%4)
+				box(room,Vector3(-3.96,y+.06+h/2,-2.55+i*.53),Vector3(.66,h,.46),[ICE,INK,AMBER,STEEL][i%4])
+				box(room,Vector3(-3.62,y+.19,-2.55+i*.53),Vector3(.03,.06,.22),INK)
+	for i in rack_count:
+		var x:=4.85+i*1.68
+		var z:=-2.6
 		box(room,Vector3(x,1.41,z),Vector3(1.32,2.72,1.24),INK)
 		for j in 8:
 			box(room,Vector3(x,.36+j*.30,z+.64),Vector3(1.15,.25,.1),STEEL)
 			box(room,Vector3(x-.33,.36+j*.30,z+.71),Vector3(.26,.035,.04),MINT if j%3 else AMBER,true)
 			for k in 6: box(room,Vector3(x+.08+k*.07,.36+j*.30,z+.7),Vector3(.026,.15,.03),INK)
-	if level:
-		box(room,Vector3(4.94,.02,-.9),Vector3(.9,.08,5.24),STEEL)
-		box(room,Vector3(5.36,.14,-.9),Vector3(.05,.06,5.24),MINT,true)
+	for i in level:
+		var x:=5.42+i*1.84
+		box(room,Vector3(x,-.25,0),Vector3(1.84,.44,7.2),INK)
+		box(room,Vector3(x,1.92,-3.5),Vector3(1.83,3.84,.16),"314563")
+		box(room,Vector3(x,3.64,-3.31),Vector3(1.83,.045,.06),accent,true)
+		for z in range(-3,4): box(room,Vector3(x,0,z),Vector3(1.82,.09,.98),STEEL)
+	if site.ready(3):
+		box(room,Vector3(3.12,2.44,-3.04),Vector3(1.16,.4,.48),INK)
+		for x in [2.72,3.52]:
+			box(room,Vector3(x,2.97,-3.09),Vector3(.055,.81,.055),ICE)
+		for j in 5: box(room,Vector3(2.80+j*.16,2.45,-2.78),Vector3(.065,.06,.03),MINT if site.network() else AMBER,true)
+	for i in 9:
+		if site.state[i]==Site.BOXED:
+			var loc:=Vector3(-3.65+(i%6)*1.30,.44,2.91-floori(i/6.0))
+			if site.position==2 and site.state[0]>=Site.BUILDING: loc=Vector3(-2.3+(i%6)*1.12,.44,-2.35+floori(i/6.0))
+			box(room,loc,Vector3(1,.8,.78),"bc7844")
+			box(room,loc,Vector3(.19,.83,.81),"f4be74")
+			box(room,loc+Vector3(.25,0,.41),Vector3(.24,.17,.025),ICE)
+		if site.state[i]==Site.BUILDING:
+			var pos:Vector3=[shift,Vector3(1.82,1.59,.41)+shift,Vector3(0,1.59,-1.29)+shift,Vector3(3.12,0,-2.8),Vector3(4,0,0),Vector3(4.85,0,-2.6),Vector3(0,1.59,1)+shift,Vector3(5,0,0),Vector3(6.53,0,-2.6)][i]
+			var d:=4.85 if i==0 else 1.12
+			var scaffold:=box(room,pos+Vector3.UP*.19,Vector3(d,.22,1),STEEL)
+			for k in 5: box(scaffold,Vector3((k-2)*d*.19,.12,0),Vector3(d*.09,.05,.98),AMBER,true)
+			building.append(box(room,pos+Vector3.UP*.45,Vector3(d,.05,1),MINT,true))
+	if site.linked():
+		# Network trunk follows the back wall down to the first rack.
+		box(room,Vector3(3.95,2.32,-3.09),Vector3(.65,.043,.043),BLUE,true)
+	if not site.ready(0): return
+	var bench:=Node3D.new()
+	room.add_child(bench)
+	bench.position=shift
 	if decor:
 		for x in [-3.62,3.54]:
 			box(room,Vector3(x,.43,2.42),Vector3(.8,.76,.8),ICE,false,true)
@@ -170,22 +208,37 @@ func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 	# Main workbench
 	for x in [-2.24,2.24]:
 		for z in [-1.43,1.68]:
-			box(room,Vector3(x,.68,z),Vector3(.26,1.36,.28),INK)
-			box(room,Vector3(x,.22,z),Vector3(.32,.22,.34),AMBER)
-	box(room,Vector3(0,1.31,.12),Vector3(5.18,.3,3.78),INK)
-	box(room,Vector3(0,1.51,.12),Vector3(5.26,.16,3.86),"cf9063")
-	box(room,Vector3(0,1.33,2.02),Vector3(3.88,.04,.045),accent,true)
-	box(room,Vector3(0,1.61,.44),Vector3(4.81,.05,2.68),INK)
-	box(room,Vector3(0,2,-1.52),Vector3(.22,1,.18),STEEL)
-	box(room,Vector3(0,2.59,-1.46),Vector3(3.48,1.48,.18),INK)
-	box(room,Vector3(0,2.59,-1.35),Vector3(3.26,1.26,.06),"0a2134")
-	for i in 26:
-		var bar:=box(room,Vector3(-1.48+i*.118,2.15,-1.30),Vector3(.073,1,.035),MINT if i<19 else AMBER,true)
+			box(bench,Vector3(x,.68,z),Vector3(.26,1.36,.28),INK)
+			box(bench,Vector3(x,.22,z),Vector3(.32,.22,.34),AMBER)
+	box(bench,Vector3(0,1.31,.12),Vector3(5.18,.3,3.78),INK)
+	box(bench,Vector3(0,1.51,.12),Vector3(5.26,.16,3.86),"cf9063")
+	box(bench,Vector3(0,1.33,2.02),Vector3(3.88,.04,.045),accent,true)
+	box(bench,Vector3(0,1.61,.44),Vector3(4.81,.05,2.68),INK)
+	if not site.ready(2): return
+	if site.cables[2]:
+		box(bench,Vector3(.68,1.72,-1.19),Vector3(1.32,.06,.06),MINT,true)
+		box(bench,Vector3(1.33,1.72,-.77),Vector3(.06,.06,.91),MINT,true)
+	if site.powered and site.ready(6):
+		for i in 5:
+			box(bench,Vector3(-2.32+i*.12,1.60,1.95),Vector3(.07,.04,.05),MINT,true)
+	box(bench,Vector3(0,2,-1.52),Vector3(.22,1,.18),STEEL)
+	box(bench,Vector3(0,2.59,-1.46),Vector3(3.48,1.48,.18),INK)
+	box(bench,Vector3(0,2.59,-1.35),Vector3(3.26,1.26,.06),"0a2134")
+	if site.powered and not site.gui():
+		var prompt:=Label3D.new()
+		bench.add_child(prompt)
+		prompt.text="forge@home:~$ _"
+		prompt.position=Vector3(-.36,2.88,-1.28)
+		prompt.font_size=38
+		prompt.pixel_size=.006
+		prompt.outline_size=0
+	for i in (26 if site.powered and site.gui() else 0):
+		var bar:=box(bench,Vector3(-1.48+i*.118,2.15,-1.30),Vector3(.073,1,.035),MINT if i<19 else AMBER,true)
 		bars.append(bar)
 	for x in [-2.12,2.12]:
-		box(room,Vector3(x,1.96,-1.34),Vector3(.49,.74,.49),STEEL)
-		box(room,Vector3(x,2,-1.07),Vector3(.34,.07,.34),INK,false,true).rotation.x=PI/2
-		box(room,Vector3(x,2,-1.02),Vector3(.12,.05,.12),AMBER,true,true).rotation.x=PI/2
+		box(bench,Vector3(x,1.96,-1.34),Vector3(.49,.74,.49),STEEL)
+		box(bench,Vector3(x,2,-1.07),Vector3(.34,.07,.34),INK,false,true).rotation.x=PI/2
+		box(bench,Vector3(x,2,-1.02),Vector3(.12,.05,.12),AMBER,true,true).rotation.x=PI/2
 
 func assemble(b:Business,focus:int) -> void:
 	for child in rig.get_children(): child.queue_free()
@@ -253,7 +306,9 @@ func _process(delta:float) -> void:
 	if chip.visible:
 		chip.rotation.y=.32*sin(clock*.55)
 		chip.position.y=2.6+.055*sin(clock*2)
-	for rotor in tower_fans: rotor.rotate_y(delta*(8.0 if running else 1.6))
+	for beam in building: beam.position.y+=cos(clock*4)*delta*.87
+	if site.powered:
+		for rotor in tower_fans: rotor.rotate_y(delta*(8.0 if running else 1.6))
 	if live:
 		for fan in fans: fan.rotate_y(delta*(14 if running else 3))
 	for i in bars.size():
@@ -282,7 +337,7 @@ func _unhandled_input(e:InputEvent) -> void:
 			var hit:Variant=Plane(Vector3.UP,1.8).intersects_ray(cam.project_ray_origin(e.position),cam.project_ray_normal(e.position))
 			if hit!=null:
 				for i in pads.size():
-					var diff:Vector3=hit-pads[i].position
+					var diff:Vector3=hit-pads[i].global_position
 					if absf(diff.x)<.75 and absf(diff.z)<.64: selected.emit(i)
 	elif e is InputEventKey and e.pressed:
 		match e.keycode:
@@ -306,9 +361,11 @@ func frame(target:String,reset:bool=false) -> void:
 	# Size, yaw, elevation, horizontal composition and subject.
 	var views:={
 		"title":[9.6,.58,.52,-.29,Vector3(0,1.72,0)],
-		"home":[10.45,.54,.55,0,Vector3(0,1.72,0)],
+		"home":[10.45+room_level*.87,.54,.55,0,Vector3(room_level*.84,1.72,0)],
+		"wire":[5.9,-.25,.42,0,Vector3(0,1.8,0)+shift],
+		"terminal":[4.5,0,.04,0,Vector3(0,2.59,-1.4)+shift],
 		"desk":[8.7,.58,.55,.30,Vector3(0,1.82,0)],
-		"open":[6.28,.12,1.02,.31,Vector3(0,1.67,.28)],
+		"open":[6.28,.12,1.02,.31,Vector3(0,1.67,.28)+shift],
 		"chip":[10.6,.49,.68,.30,Vector3(0,2.6,0)]}
 	var v:Array=views[stage]
 	angle=v[1]
@@ -320,7 +377,7 @@ func frame(target:String,reset:bool=false) -> void:
 	update_camera()
 	if is_inside_tree() and DisplayServer.get_name()!="headless":
 		travel=create_tween()
-		travel.tween_method(zoom_frame,lerpf(cam.size,old_size,.13),cam.size,.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		travel.tween_method(zoom_frame,lerpf(cam.size,old_size,.85 if stage in ["wire","terminal"] else .13),cam.size,.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func zoom_frame(value:float) -> void:
 	cam.size=value
@@ -329,6 +386,7 @@ func zoom_frame(value:float) -> void:
 func desk(accent:String) -> void:
 	for c in closed.get_children(): c.queue_free()
 	tower_fans.clear()
+	if not site.ready(1): return
 	# Keyboard, desk mat, mouse and ceramic mug.
 	box(closed,Vector3(-.6,1.665,.5),Vector3(3.18,.045,1.75),"263657")
 	box(closed,Vector3(-.9,1.735,.48),Vector3(1.98,.10,.77),INK)
@@ -342,7 +400,7 @@ func desk(accent:String) -> void:
 	box(closed,Vector3(-1.94,2.11,-.54),Vector3(.35,.015,.35),"422739",false,true)
 	box(closed,Vector3(-2.16,1.89,-.54),Vector3(.2,.19,.09),AMBER)
 	# Dual intake tower
-	box(closed,Vector3(1.82,2.54,.41),Vector3(1.21,1.80,1.64),"344869")
+	box(closed,Vector3(1.82,2.54,.41),Vector3(1.21,1.80,1.64),ICE if site.ready(6) else "344869")
 	box(closed,Vector3(1.82,2.54,1.26),Vector3(1.15,1.76,.10),INK)
 	box(closed,Vector3(2.45,2.54,.41),Vector3(.05,1.6,1.45),"101c33")
 	for i in 9:
@@ -393,9 +451,13 @@ func point_at(point:Vector2) -> String:
 	var origin:=cam.project_ray_origin(point)
 	var dir:=cam.project_ray_normal(point)
 	var targets:={
-		"rig":AABB(Vector3(1.18,1.58,-.44),Vector3(1.28,1.97,1.77)),
-		"brief":AABB(Vector3(-1.77,1.82,-1.58),Vector3(3.54,1.58,.34)),
-		"lab":AABB(Vector3(2.7,0,-3.3),Vector3(1.45,2.88,1.46*rack_count))}
+		"rig":AABB(Vector3(1.18,1.58,-.44)+shift,Vector3(1.28,1.97,1.77)),
+		"brief":AABB(Vector3(-1.77,1.82,-1.58)+shift,Vector3(3.54,1.58,.34)),
+		"lab":AABB(Vector3(4.14,0,-3.3),Vector3(1.68*rack_count,2.88,1.46))}
+	if not site.ready(1): targets.erase("rig")
+	if not site.ready(2): targets.erase("brief")
+	if not rack_count: targets.erase("lab")
+	if site.ready(3): targets["wire"]=AABB(Vector3(2.52,2.22,-3.32),Vector3(1.2,1.2,.64))
 	var closest:=INF
 	var found:=""
 	for key in targets:

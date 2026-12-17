@@ -99,6 +99,8 @@ func button(parent:Control,msg:String,action:Callable,primary:bool=false,tip:Str
 	btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	btn.add_theme_font_override("font",heavy if primary else FONT)
 	btn.add_theme_font_size_override("font_size",px)
+	btn.add_theme_color_override("font_disabled_color",Color("ffd095"))
+	btn.add_theme_stylebox_override("disabled",style("2b3345"))
 	btn.add_theme_stylebox_override("normal",style(GREEN if primary else "213451",10,"" if primary else "314868"))
 	btn.add_theme_stylebox_override("hover",style("8ffbdc" if primary else "314c6e",10,GREEN))
 	btn.add_theme_stylebox_override("pressed",style("41b8a2"))

@@ -21,6 +21,26 @@ A custom CPU has 4, 8, 12 or 16 cores, clock 2.4, 3.2 or 4.0 GHz, process 14, 7 
 
 - Compute equals cores × GHz × socket factor (1.2 for A, 1.5 for B).
 - Watts equal 9 + cores × GHz² × process factor (0.92, 0.59 or 0.44). Heat equals 88% of rounded watts. Round each performance value to the nearest integer.
-- Fabrication costs $10 per core, $28 per clock step, $48 per process step and $32 extra for B.
+- Design costs $20. Fabrication costs $10 per core, $28 per clock step, $48 per process step and $32 extra for B.
 - The second and third offers rotate the client and task. Each step adds $85, raises target accuracy by two points up to 91% and cuts allowed latency by 6 ms down to 27 ms. After three sales, the third offer pays another $480 and sets targets of 96% and 39 ms. A large model with 30k curated examples, eight epochs and the advanced rig can meet these.
-- Each $200 expansion adds two slots. Servers cost $250. Every 20 seconds of active play, each server assigned to hosting at payout pays $12 net. Training servers add 0.75 to the clock multiplier each. Fast forward does not affect hosting payouts.
+- Each installed rack adds two slots. Servers cost $250. Every 20 seconds of active play, each server assigned to hosting at payout pays $12 net. Training servers add 0.75 to the clock multiplier each. Fast forward does not affect hosting payouts.
+
+## Home progression in 0.3
+
+The starting budget is $750. The reserve includes unpurchased essentials in addition to the existing training buffer. Orders charge immediately. Delivered equipment waits for manual installation. Room extensions start construction immediately. Building and shipping run in parallel. A reload credits elapsed wall time up to 60 seconds, longer than any individual timer. No automatic installation follows a delivery.
+
+| Equipment | Cost | Delivery seconds | Build seconds |
+| --- | ---: | ---: | ---: |
+| Desk | 80 | 4 | 6 |
+| PC with six starter components | 260 | 8 | 9 |
+| Monitor | 100 | 5 | 4 |
+| Wi-Fi | 85 | 6 | 4 |
+| First extension | 200 | 0 | 14 |
+| Rack A | 145 | 8 | 7 |
+| Pro PC | 185 | 9 | 8 |
+| Second extension | 320 | 0 | 18 |
+| Rack B | 210 | 10 | 9 |
+
+The Pro upgrade installs 24 GB RAM, adds 0.5 to training speed and unlocks desktop apps. Rooms increase the multiplier as before. Each rack requires a room and router. A shared LAN link and WAN link enable hosting. Rack B is on the same network.
+
+Database jobs build an in-memory hash index over deterministic order batches of 512–2048 rows. A matching bucket pays $15 plus $10 per connected rack. Successful jobs have an eight-second cooldown. The row counts describe lookup work after index construction. They are fictional workloads.
