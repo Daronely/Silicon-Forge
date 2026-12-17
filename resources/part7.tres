@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Part" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/part.gd" id="1"]
+[resource]
+script = ExtResource("1")
+title = "Nova"
+bus = "B"
+compute = 36
+memory = 0
+bandwidth = 0
+watts = 68
+heat = 60
+capacity = 0
+price = 180
+fabrication = 135

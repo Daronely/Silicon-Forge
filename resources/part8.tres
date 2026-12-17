@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Part" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/part.gd" id="1"]
+[resource]
+script = ExtResource("1")
+title = "Halo"
+bus = "PCI"
+compute = 84
+memory = 0
+bandwidth = 0
+watts = 155
+heat = 135
+capacity = 0
+price = 270
+fabrication = 202

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Part" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/part.gd" id="1"]
+[resource]
+script = ExtResource("1")
+title = "Flux"
+bus = "DDR"
+compute = 0
+memory = 8
+bandwidth = 32
+watts = 5
+heat = 0
+capacity = 0
+price = 0
+fabrication = 0

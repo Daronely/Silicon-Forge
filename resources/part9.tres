@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Part" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/part.gd" id="1"]
+[resource]
+script = ExtResource("1")
+title = "Pulse"
+bus = "DDR"
+compute = 0
+memory = 24
+bandwidth = 72
+watts = 9
+heat = 0
+capacity = 0
+price = 140
+fabrication = 105
