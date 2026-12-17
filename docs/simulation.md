@@ -25,9 +25,9 @@ A custom CPU has 4, 8, 12 or 16 cores, clock 2.4, 3.2 or 4.0 GHz, process 14, 7 
 - The second and third offers rotate the client and task. Each step adds $85, raises target accuracy by two points up to 91% and cuts allowed latency by 6 ms down to 27 ms. After three sales, the third offer pays another $480 and sets targets of 96% and 39 ms. A large model with 30k curated examples, eight epochs and the advanced rig can meet these.
 - Each installed rack adds two slots. Servers cost $250. Every 20 seconds of active play, each server assigned to hosting at payout pays $12 net. Training servers add 0.75 to the clock multiplier each. Fast forward does not affect hosting payouts.
 
-## Home progression in 0.3
+## Home progression in 0.4
 
-The starting budget is $750. The reserve includes unpurchased essentials in addition to the existing training buffer. Orders charge immediately. Delivered equipment waits for manual installation. Room extensions start construction immediately. Building and shipping run in parallel. A reload credits elapsed wall time up to 60 seconds, longer than any individual timer. No automatic installation follows a delivery.
+The starting budget is $750. The reserve includes unpurchased essentials in addition to the existing training buffer. Orders charge immediately. The $440 starter order groups three individually timed purchases. Picking up delivered equipment leaves it boxed until a valid placement click starts installation. Cancelling or reloading while carrying it preserves the purchase. The desk has nine positions. PC and monitor positions are relative to the desk. Room extensions start construction immediately. Building and shipping run in parallel. A reload credits elapsed wall time up to 60 seconds, longer than any individual timer. No automatic installation follows a delivery.
 
 | Equipment | Cost | Delivery seconds | Build seconds |
 | --- | ---: | ---: | ---: |

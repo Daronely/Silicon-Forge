@@ -6,6 +6,16 @@ var site:=Site.new()
 var shift:=Vector3.ZERO
 var building:Array[Node3D]=[]
 var room_level:=0
+signal picked(item:int)
+signal placed(item:int,spot:int)
+var packages:Dictionary={}
+var hand:=Node3D.new()
+var carried:=-1
+var hovering:=-1
+var markers:Array[Node3D]=[]
+var parcel:=Node3D.new()
+var outline:=Node3D.new()
+var die_count:=0
 signal station(target:String)
 var stage:="title"
 var base:=Vector3.ZERO
@@ -76,6 +86,9 @@ func _ready() -> void:
 	accent_lamp.omni_range=5
 	accent_lamp.light_energy=1.5
 	add_child(room)
+	add_child(hand)
+	hand.add_child(parcel)
+	hand.add_child(outline)
 	add_child(rig)
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -109,19 +122,23 @@ func update_camera() -> void:
 	cam.look_at(center)
 
 func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
-	for child in room.get_children(): child.queue_free()
+	for child in room.get_children():
+		room.remove_child(child)
+		child.queue_free()
 	bars.clear()
 	rack_count=site.racks()
 	room_level=level
-	shift=Vector3(0,0,(site.position-1)*1.12)
+	shift=site.bench_offset()
+	packages.clear()
 	closed.position=shift
+	closed.scale.x=1 if site.spots[1]==1 else -1
 	rig.position=shift
 	building.clear()
 	var accent:String=[MINT,"ff8952","b084ff"][theme]
 	accent_lamp.light_color=Color(accent)
 	desk(accent if site.powered else STEEL)
 	for j in servers:
-		box(room,Vector3(4.85+floori(j/2.0)*1.68,.36+(j%2)*.6,-1.86),Vector3(.98,.18,.05),accent,true)
+		box(room,Vector3(4.85+floori(j/2.0)*1.68,.36+(j%2)*.6,site.anchor(5 if j<2 else 8).z+.74),Vector3(.98,.18,.05),accent,true)
 	box(room,Vector3(0,-0.25,0),Vector3(9.2,0.44,7.2),INK)
 	for x in range(-4,5):
 		for z in range(-3,4):
@@ -162,7 +179,7 @@ func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 				box(room,Vector3(-3.62,y+.19,-2.55+i*.53),Vector3(.03,.06,.22),INK)
 	for i in rack_count:
 		var x:=4.85+i*1.68
-		var z:=-2.6
+		var z:=site.anchor(5 if i==0 else 8).z
 		box(room,Vector3(x,1.41,z),Vector3(1.32,2.72,1.24),INK)
 		for j in 8:
 			box(room,Vector3(x,.36+j*.30,z+.64),Vector3(1.15,.25,.1),STEEL)
@@ -175,26 +192,33 @@ func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 		box(room,Vector3(x,3.64,-3.31),Vector3(1.83,.045,.06),accent,true)
 		for z in range(-3,4): box(room,Vector3(x,0,z),Vector3(1.82,.09,.98),STEEL)
 	if site.ready(3):
-		box(room,Vector3(3.12,2.44,-3.04),Vector3(1.16,.4,.48),INK)
-		for x in [2.72,3.52]:
+		var wx:=site.anchor(3).x
+		box(room,Vector3(wx,2.44,-3.04),Vector3(1.16,.4,.48),INK)
+		for x in [wx-.4,wx+.4]:
 			box(room,Vector3(x,2.97,-3.09),Vector3(.055,.81,.055),ICE)
-		for j in 5: box(room,Vector3(2.80+j*.16,2.45,-2.78),Vector3(.065,.06,.03),MINT if site.network() else AMBER,true)
+		for j in 5: box(room,Vector3(wx-.32+j*.16,2.45,-2.78),Vector3(.065,.06,.03),MINT if site.network() else AMBER,true)
 	for i in 9:
 		if site.state[i]==Site.BOXED:
-			var loc:=Vector3(-3.65+(i%6)*1.30,.44,2.91-floori(i/6.0))
-			if site.position==2 and site.state[0]>=Site.BUILDING: loc=Vector3(-2.3+(i%6)*1.12,.44,-2.35+floori(i/6.0))
-			box(room,loc,Vector3(1,.8,.78),"bc7844")
-			box(room,loc,Vector3(.19,.83,.81),"f4be74")
-			box(room,loc+Vector3(.25,0,.41),Vector3(.24,.17,.025),ICE)
+			var loc:=Vector3(-3.64+packages.size()*1.34,.44,2.81)
+			if site.position==2 and site.state[0]>=Site.BUILDING: loc.z=-2.55
+			packages[i]=loc
+			var crate:=Node3D.new()
+			room.add_child(crate)
+			crate.position=loc
+			crate.name="Crate%d"%i
+			carton(crate,i)
 		if site.state[i]==Site.BUILDING:
-			var pos:Vector3=[shift,Vector3(1.82,1.59,.41)+shift,Vector3(0,1.59,-1.29)+shift,Vector3(3.12,0,-2.8),Vector3(4,0,0),Vector3(4.85,0,-2.6),Vector3(0,1.59,1)+shift,Vector3(5,0,0),Vector3(6.53,0,-2.6)][i]
+			var pos:=site.anchor(i)
 			var d:=4.85 if i==0 else 1.12
 			var scaffold:=box(room,pos+Vector3.UP*.19,Vector3(d,.22,1),STEEL)
 			for k in 5: box(scaffold,Vector3((k-2)*d*.19,.12,0),Vector3(d*.09,.05,.98),AMBER,true)
 			building.append(box(room,pos+Vector3.UP*.45,Vector3(d,.05,1),MINT,true))
 	if site.linked():
 		# Network trunk follows the back wall down to the first rack.
-		box(room,Vector3(3.95,2.32,-3.09),Vector3(.65,.043,.043),BLUE,true)
+		var x0:=site.anchor(3).x
+		box(room,Vector3((4.85+x0)*.5,2.32,-3.09),Vector3(4.85-x0,.043,.043),BLUE,true)
+		var length:=site.anchor(5).z+3.09
+		box(room,Vector3(4.85,2.32,-3.09+length*.5),Vector3(.043,.043,length),BLUE,true)
 	if not site.ready(0): return
 	var bench:=Node3D.new()
 	room.add_child(bench)
@@ -216,26 +240,31 @@ func build_room(level:int,decor:bool,theme:int=0,servers:int=0) -> void:
 	box(bench,Vector3(0,1.61,.44),Vector3(4.81,.05,2.68),INK)
 	if not site.ready(2): return
 	if site.cables[2]:
-		box(bench,Vector3(.68,1.72,-1.19),Vector3(1.32,.06,.06),MINT,true)
-		box(bench,Vector3(1.33,1.72,-.77),Vector3(.06,.06,.91),MINT,true)
-	if site.powered and site.ready(6):
-		for i in 5:
-			box(bench,Vector3(-2.32+i*.12,1.60,1.95),Vector3(.07,.04,.05),MINT,true)
-	box(bench,Vector3(0,2,-1.52),Vector3(.22,1,.18),STEEL)
-	box(bench,Vector3(0,2.59,-1.46),Vector3(3.48,1.48,.18),INK)
-	box(bench,Vector3(0,2.59,-1.35),Vector3(3.26,1.26,.06),"0a2134")
+		var sign_x:=1 if site.spots[1]==1 else -1
+		box(bench,Vector3(.68*sign_x,1.72,-1.19),Vector3(1.32,.06,.06),MINT,true)
+		box(bench,Vector3(1.33*sign_x,1.72,-.77),Vector3(.06,.06,.91),MINT,true)
+	if site.ready(6):
+		var dock:=site.anchor(6)-shift
+		box(bench,dock+Vector3.UP*.085,Vector3(1.12,.17,.39),STEEL)
+		for i in 5: box(bench,dock+Vector3(-.30+i*.15,.1,.2),Vector3(.07,.04,.05),MINT,true)
+	var display:=Node3D.new()
+	bench.add_child(display)
+	display.position.x=site.anchor(2).x-shift.x
+	box(display,Vector3(0,2,-1.52),Vector3(.22,1,.18),STEEL)
+	box(display,Vector3(0,2.59,-1.46),Vector3(3.48,1.48,.18),INK)
+	box(display,Vector3(0,2.59,-1.35),Vector3(3.26,1.26,.06),"0a2134")
 	if site.powered and not site.gui():
 		var prompt:=Label3D.new()
-		bench.add_child(prompt)
+		display.add_child(prompt)
 		prompt.text="forge@home:~$ _"
 		prompt.position=Vector3(-.36,2.88,-1.28)
 		prompt.font_size=38
 		prompt.pixel_size=.006
 		prompt.outline_size=0
 	for i in (26 if site.powered and site.gui() else 0):
-		var bar:=box(bench,Vector3(-1.48+i*.118,2.15,-1.30),Vector3(.073,1,.035),MINT if i<19 else AMBER,true)
+		var bar:=box(display,Vector3(-1.48+i*.118,2.15,-1.30),Vector3(.073,1,.035),MINT if i<19 else AMBER,true)
 		bars.append(bar)
-	for x in [-2.12,2.12]:
+	for x in ([-2.12,2.12] if site.spots[2]==1 else []):
 		box(bench,Vector3(x,1.96,-1.34),Vector3(.49,.74,.49),STEEL)
 		box(bench,Vector3(x,2,-1.07),Vector3(.34,.07,.34),INK,false,true).rotation.x=PI/2
 		box(bench,Vector3(x,2,-1.02),Vector3(.12,.05,.12),AMBER,true,true).rotation.x=PI/2
@@ -300,6 +329,7 @@ func assemble(b:Business,focus:int) -> void:
 
 func _process(delta:float) -> void:
 	clock+=delta
+	if carried>=0 and stage=="place": follow(get_viewport().get_mouse_position())
 	if stage=="title":
 		angle=.58+.09*sin(clock*.19)
 		update_camera()
@@ -318,6 +348,11 @@ func _process(delta:float) -> void:
 
 func _unhandled_input(e:InputEvent) -> void:
 	if not picking: return
+	if stage=="place":
+		if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+			follow(e.position)
+			if hovering>=0: placed.emit(carried,hovering)
+		return
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			angle-=e.relative.x*.008
@@ -330,6 +365,10 @@ func _unhandled_input(e:InputEvent) -> void:
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: cam.size=minf(17,cam.size+.7)
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			if stage=="home":
+				var item:=package_at(e.position)
+				if item>=0:
+					picked.emit(item)
+					return
 				var target:=point_at(e.position)
 				if target: station.emit(target)
 				return
@@ -351,6 +390,7 @@ func _unhandled_input(e:InputEvent) -> void:
 func frame(target:String,reset:bool=false) -> void:
 	if stage==target and not reset: return
 	stage=target
+	hand.visible=stage=="place"
 	room.visible=stage!="chip"
 	closed.visible=stage not in ["chip","open"]
 	rig.visible=stage=="open"
@@ -360,6 +400,7 @@ func frame(target:String,reset:bool=false) -> void:
 	pan=Vector3.ZERO
 	# Size, yaw, elevation, horizontal composition and subject.
 	var views:={
+		"place":[10.8,.24,.95,0,Vector3(.12,1,0)],
 		"title":[9.6,.58,.52,-.29,Vector3(0,1.72,0)],
 		"home":[10.45+room_level*.87,.54,.55,0,Vector3(room_level*.84,1.72,0)],
 		"wire":[5.9,-.25,.42,0,Vector3(0,1.8,0)+shift],
@@ -367,6 +408,10 @@ func frame(target:String,reset:bool=false) -> void:
 		"desk":[8.7,.58,.55,.30,Vector3(0,1.82,0)],
 		"open":[6.28,.12,1.02,.31,Vector3(0,1.67,.28)+shift],
 		"chip":[10.6,.49,.68,.30,Vector3(0,2.6,0)]}
+	if stage=="place":
+		if carried in [1,2,6]: views.place=[6.9,.12,1.09,0,Vector3(0,1.9,.05)+shift]
+		if carried==3: views.place=[5.8,0,.15,0,Vector3(3.42,2.44,-3)]
+		if carried in [5,8]: views.place=[10,.24,.91,0,Vector3(site.anchor(carried).x,1,0)]
 	var v:Array=views[stage]
 	angle=v[1]
 	tilt=v[2]
@@ -420,7 +465,9 @@ func desk(accent:String) -> void:
 func silicon(spec:Array) -> void:
 	if current_spec==spec: return
 	current_spec=spec.duplicate()
-	for c in chip.get_children(): c.queue_free()
+	for c in chip.get_children():
+		chip.remove_child(c)
+		c.queue_free()
 	var tone:String=[AMBER,MINT,"c49bff"][spec[2]]
 	for i in 3:
 		var d:=6.35-i*.44
@@ -437,27 +484,36 @@ func silicon(spec:Array) -> void:
 			box(chip,p,Vector3(.09,.035,.58),tone if j%4==0 else "53a9a4",j%4==0).rotation.y=a
 	box(chip,Vector3.ZERO,Vector3(4.44,.38,4.44),ICE if spec[3]==0 else "e4a54b")
 	box(chip,Vector3(0,.21,0),Vector3(4.18,.08,4.18),INK)
-	for i in 16:
-		var x:float=i%4-.5*3
-		var z:float=floori(i/4.0)-1.5
-		var on:bool=i<4*(spec[0]+1)
-		box(chip,Vector3(x,.29,z),Vector3(.90,.09,.90),tone if on else STEEL,on)
-		box(chip,Vector3(x,.355,z),Vector3(.82,.065,.82),"164756" if on else INK)
-		if on:
-			for j in range(3+spec[1]*2):
-				box(chip,Vector3(x-.29+j*.093,.40,z),Vector3(.04,.02,.59),tone,true)
+	die_count=(int(spec[0])+1)*4
+	var cols:=2 if die_count==4 else 4
+	var rows:=floori(float(die_count)/cols)
+	var w:=4.0/cols
+	var h:=4.0/rows
+	for i in die_count:
+		var x:float=(i%cols+.5)*w-2
+		var z:float=(floori(float(i)/cols)+.5)*h-2
+		var tile:=box(chip,Vector3(x,.29,z),Vector3(w-.07,.09,h-.07),tone,true)
+		tile.name="Core%d"%i
+		box(chip,Vector3(x,.355,z),Vector3(w-.15,.065,h-.15),"164756")
+		var traces:int=3+spec[1]*2
+		for j in traces:
+			box(chip,Vector3(x+(float(j)/(traces-1)-.5)*(w-.36),.40,z-h*.07),Vector3(w*.052,.02,h*.49),tone,true)
+		box(chip,Vector3(x,.40,z+h*.29),Vector3(w*.60,.02,.055),ICE)
 
 func point_at(point:Vector2) -> String:
 	var origin:=cam.project_ray_origin(point)
 	var dir:=cam.project_ray_normal(point)
 	var targets:={
-		"rig":AABB(Vector3(1.18,1.58,-.44)+shift,Vector3(1.28,1.97,1.77)),
-		"brief":AABB(Vector3(-1.77,1.82,-1.58)+shift,Vector3(3.54,1.58,.34)),
+		"rig":AABB(site.anchor(1)-Vector3(.64,.06,.85),Vector3(1.28,1.97,1.77)),
+		"brief":AABB(site.anchor(2)+Vector3(-1.77,.18,-.12),Vector3(3.54,1.58,.34)),
 		"lab":AABB(Vector3(4.14,0,-3.3),Vector3(1.68*rack_count,2.88,1.46))}
 	if not site.ready(1): targets.erase("rig")
 	if not site.ready(2): targets.erase("brief")
-	if not rack_count: targets.erase("lab")
-	if site.ready(3): targets["wire"]=AABB(Vector3(2.52,2.22,-3.32),Vector3(1.2,1.2,.64))
+	targets.erase("lab")
+	for i in rack_count:
+		var rack:=site.anchor(5 if i==0 else 8)
+		if AABB(rack-Vector3(.68,0,.67),Vector3(1.36,2.88,1.36)).intersects_ray(origin,dir)!=null: return "lab"
+	if site.ready(3): targets["wire"]=AABB(site.anchor(3)-Vector3(.60,.22,.28),Vector3(1.2,1.2,.64))
 	var closest:=INF
 	var found:=""
 	for key in targets:
@@ -466,3 +522,78 @@ func point_at(point:Vector2) -> String:
 			found=key
 			closest=origin.distance_to(contact)
 	return found
+
+func carton(parent:Node3D,i:int) -> void:
+	box(parent,Vector3.ZERO,Vector3(1,.78,.78),"be7c46")
+	box(parent,Vector3.ZERO,Vector3(.17,.80,.80),"ffce79")
+	box(parent,Vector3(.26,0,.40),Vector3(.25,.18,.03),ICE)
+	box(parent,Vector3(0,-.37,0),Vector3(1.04,.045,.83),MINT,true)
+	var tag:=Label3D.new()
+	parent.add_child(tag)
+	tag.text=(["میز","کیس","مانیتور","مودم","","رک ۱","ارتقا","","رک ۲"] if persian else ["Desk","PC","Screen","Wi-Fi","","Rack A","Pro","","Rack B"])[i]
+	tag.font=preload("res://assets/Vazirmatn.ttf")
+	tag.position.y=.71
+	tag.pixel_size=.006
+	tag.font_size=43
+	tag.outline_size=12
+	tag.no_depth_test=true
+	tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+
+func package_at(point:Vector2) -> int:
+	for i in packages:
+		var loc:Vector3=packages[i]
+		if AABB(loc-Vector3(.54,.4,.43),Vector3(1.08,1.42,.86)).intersects_ray(cam.project_ray_origin(point),cam.project_ray_normal(point))!=null:
+			return i
+	return -1
+
+func taking(item:int) -> void:
+	for i in packages:
+		var crate:=room.get_node_or_null("Crate%d"%i)
+		if crate: crate.visible=i!=item
+	if item==carried: return
+	carried=item
+	hovering=-1
+	for marker in markers: marker.queue_free()
+	markers.clear()
+	for child in parcel.get_children(): child.queue_free()
+	for child in outline.get_children(): child.queue_free()
+	outline.visible=false
+	if item<0: return
+	carton(parcel,item)
+	var half:Vector2=[Vector2(2.62,1.91),Vector2(.61,.84),Vector2(1.74,.18),Vector2(.57,.23),Vector2.ONE,Vector2(.67,.62),Vector2(.55,.2),Vector2.ONE,Vector2(.67,.62)][item]
+	for side in [-1,1]:
+		box(outline,Vector3(0,0,side*half.y),Vector3(2*half.x,.06,.045),MINT,true)
+		box(outline,Vector3(side*half.x,0,0),Vector3(.045,.06,2*half.y),MINT,true)
+	parcel.scale=Vector3.ONE*(.5 if item in [1,2,3,6] else .8)
+	for i in Site.COUNTS[item]:
+		var marker:=Node3D.new()
+		hand.add_child(marker)
+		marker.position=site.anchor(item,i)+Vector3.UP*.12
+		markers.append(marker)
+		var plate:=box(marker,Vector3.ZERO,Vector3(.42,.42,.42),MINT,true,true)
+		plate.scale.y=.1
+		plate.rotation.x=PI/2 if item==3 else 0.
+		var number:=Label3D.new()
+		marker.add_child(number)
+		number.position.y=.04
+		number.text=str(i+1)
+		number.font_size=40
+		number.pixel_size=.005
+		number.modulate=Color(INK)
+		number.outline_size=0
+		number.no_depth_test=true
+		number.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+
+func follow(mouse:Vector2) -> void:
+	var closest:=45.0
+	hovering=-1
+	for i in markers.size():
+		var d:=cam.unproject_position(markers[i].global_position).distance_to(mouse)
+		if d<closest:
+			closest=d
+			hovering=i
+	for i in markers.size(): markers[i].scale=Vector3.ONE*(1.3 if hovering==i else 1.)
+	outline.visible=hovering>=0
+	if hovering>=0: outline.position=site.anchor(carried,hovering)+Vector3.UP*.08
+	parcel.position=cam.project_position(mouse+Vector2(20,-48),16)
+	parcel.rotation.y=.18*sin(clock*2)

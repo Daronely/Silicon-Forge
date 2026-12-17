@@ -1,5 +1,7 @@
 # Working on Silicon Forge
 
+Read [PROMPT.md](PROMPT.md) for the development loop and [STORY.md](STORY.md) for narrative constraints. TerminalView builds the monitor UI. Keep its button path playable without shell input.
+
 Use Godot 4.7.2 and typed GDScript. Keep scenes and editable resources in text format. Commit script UIDs and import settings. Exclude build output, credentials and .godot caches.
 
 - scripts/part.gd describes resources/part0.tres through part11.tres. Keep slot order stable because saves reference numeric IDs.

@@ -11,6 +11,29 @@ var state:=[0,0,0,0,0,0,0,0,0]
 var times:=[0.,0.,0.,0.,0.,0.,0.,0.,0.]
 var cables:=[false,false,false,false,false]
 var position:=1
+# A delivered box stays BOXED until the user confirms a valid location.
+var spots:=[4,1,1,0,0,0,0,0,0]
+var guide:=true
+var welcomed:=false
+const COUNTS:=[9,2,3,2,1,3,2,1,3]
+
+func bench_offset() -> Vector3:
+	return Vector3((spots[0]%3-1)*.52,0,(position-1)*1.12)
+
+func anchor(item:int,choice:int=-1) -> Vector3:
+	var k:int=spots[item] if choice<0 else choice
+	match item:
+		0: return Vector3((k%3-1)*.52,0,(floori(k/3.0)-1)*1.12)
+		1: return bench_offset()+Vector3(-1.82 if k==0 else 1.82,1.64,.41)
+		2: return bench_offset()+Vector3((k-1)*.62,1.64,-1.46)
+		3: return Vector3(2.85+k*1.18,2.44,-3.04)
+		5,8: return Vector3(4.85 if item==5 else 6.53,0,-2.6+2.43*k)
+		6: return bench_offset()+Vector3(-1.57 if k==0 else 1.57,1.64,1.69)
+	return Vector3(4 if item==4 else 5,0,0)
+
+func can_pick(i:int) -> bool:
+	return state[i]==BOXED and allowed(i) and (i not in [1,2] or ready(0))
+
 var powered:=false
 var legacy_gui:=false
 var db_jobs:=0
@@ -58,9 +81,15 @@ func allowed(i:int) -> bool:
 	return true
 
 func install(i:int,place:int=1) -> bool:
-	if state[i]!=BOXED or not allowed(i): return false
-	if i in [Item.KIT,Item.DISPLAY] and not ready(Item.DESK): return false
-	if i==Item.DESK: position=clampi(place,0,2)
+	if not can_pick(i): return false
+	if i==0: place=3*place+1
+	elif i in [4,7]: place=0
+	return put(i,place)
+
+func put(i:int,where:int) -> bool:
+	if not can_pick(i) or where<0 or where>=COUNTS[i]: return false
+	spots[i]=where
+	if i==0: position=floori(where/3.0)
 	state[i]=BUILDING
 	times[i]=float(BUILD[i])
 	return true
@@ -92,11 +121,12 @@ func migrate(level:int,on:bool) -> void:
 		state[7]=READY
 		state[8]=READY
 	legacy_gui=true
+	welcomed=true
 	powered=on
 	cables=[true,true,true,true,true]
 
 func pack() -> Dictionary:
-	return {"state":state,"times":times,"links":cables,"place":position,"power":powered,"legacy":legacy_gui,"jobs":db_jobs,"wait":db_wait}
+	return {"spots":spots,"guide":guide,"welcomed":welcomed,"state":state,"times":times,"links":cables,"place":position,"power":powered,"legacy":legacy_gui,"jobs":db_jobs,"wait":db_wait}
 
 func restore(data:Dictionary) -> bool:
 	if not data.has_all(["state","times","links","place","power","legacy","jobs"]): return false
@@ -113,6 +143,16 @@ func restore(data:Dictionary) -> bool:
 		if not data[key] is bool: return false
 	cables=data.links
 	position=int(data.place)
+	spots[0]=position*3+1
+	if data.has("spots"):
+		if not data.spots is Array or data.spots.size()!=9: return false
+		for i in 9:
+			var loc:Variant=data.spots[i]
+			if not loc is float or loc<0 or loc>=COUNTS[i] or loc!=int(loc): return false
+			spots[i]=int(loc)
+		position=floori(spots[0]/3.0)
+	guide=data.get("guide",true)
+	welcomed=data.get("welcomed",true)
 	powered=data.power
 	legacy_gui=data.legacy
 	db_jobs=int(data.jobs)

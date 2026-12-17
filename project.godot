@@ -1,9 +1,10 @@
 config_version=5
 [application]
 config/name="Silicon Forge"
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/lab.tscn"
 config/icon="res://assets/forge.svg"
+config/windows_native_icon="res://assets/forge.ico"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800

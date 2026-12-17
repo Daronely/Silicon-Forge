@@ -22,9 +22,27 @@ func run() -> void:
 	ui.b.active=true
 	ui.b.offer=2
 	for lang in [true,false]:
+		ui.b.active=true
+		ui.b.sales=6
 		ui.prefs.fa=lang
-		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market"]:
-			ui.go(page)
+		for page in ["menu","settings","new","load","confirm","home","store","brief","lab","train","rig","chip","wire","terminal","market","help","shell","data","upgrade","intro","placement","first","reward","active"]:
+			ui.welcome=false
+			if page in ["shell","data","upgrade","first","reward","active"]:
+				ui.b.active=page=="active"
+				ui.b.sales=1 if page=="reward" else 0
+				ui.go("terminal")
+				ui.open_tab({"shell":3,"data":1,"upgrade":2}.get(page,0))
+				if page=="reward": ui.receipt=320
+				ui.refresh()
+			elif page=="intro":
+				ui.b.sales=0
+				ui.welcome=true
+				ui.go("home")
+			elif page=="placement":
+				ui.b.site.state[6]=Site.BOXED
+				ui.pick_up(6)
+				ui.refresh()
+			else: ui.go(page)
 			if page=="market":
 				ui.order_page=1
 				ui.refresh()

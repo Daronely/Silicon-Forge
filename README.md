@@ -1,65 +1,66 @@
-# Silicon Forge · 0.3.0
+# Silicon Forge
 
-[دانلود بازی ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/latest/download/SiliconForge.exe) · [Release notes](https://github.com/Daronely/Silicon-Forge/releases/latest) · [Simulation](docs/simulation.md)
+**از یک اتاق خالی تا مرکز داده** · A bilingual 3D computer-building and data center sim
 
-## از اتاق خالی تا مرکز داده
+[دانلود مستقیم برای ویندوز ۶۴ بیتی](https://github.com/Daronely/Silicon-Forge/releases/download/v0.4.0/SiliconForge.exe) · [یادداشت انتشار و SHA-256](https://github.com/Daronely/Silicon-Forge/releases/tag/v0.4.0) · [English](#play-in-english) · [داستان](STORY.md) · [راهنمای توسعه با هوش مصنوعی](PROMPT.md)
 
-«بازی جدید» را در یک جایگاه خالی شروع کن. ذخیره‌های نسخه‌های قبلی تجهیزات و محیط گرافیکی را حفظ می‌کنند. برای تجربهٔ سیم‌کشی و سیستم اولیه، جایگاه جدید بساز.
+![منوی فارسی سیلیکون فورج](docs/menu.png)
 
-![اتاق شروع](docs/empty.png)
+نیکا برای گلخانه‌اش یک سؤال دارد. هفتهٔ بعد چند گلدان ارکیده لازم دارد؟ تو ۷۵۰ دلار پول داری و حتی یک میز هم نداری. اولین رایانه‌ات را سر هم کن، با داده‌های فروش یک مدل بساز و از درآمد اولین سفارش، کارگاهت را بزرگ‌تر کن.
 
-۱. با ۷۵۰ دلار وارد بخش «تجهیزات» شو. میز، کیس شش‌قطعه‌ای و مانیتور را سفارش بده. می‌توانی هم‌زمان مودم هم بخری.
+## اولین سفارش در شش قدم
 
-۲. وقتی میز رسید، محل نصب را انتخاب کن و «نصب» را بزن. پس از آماده شدن میز، کیس و مانیتور را نصب کن. ساخت هر وسیله زمان جداگانه دارد.
+۱. **بازی جدید** را در یک جایگاه خالی شروع کن. در پیام نیکا «قدم بعدی را نشان بده» را بزن. از تجهیزات، میز و کیس و مانیتور را با هم به قیمت ۴۴۰ دلار بخر.
 
-۳. روشن کردن را بزن. از چپ به راست کابل‌های برق و تصویر را با کد یکسان وصل کن. می‌توانی کابل را بکشی یا روی دو سر آن کلیک کنی. برای اینترنت کابل WAN و برای رک کابل LAN لازم است.
+۲. **میز را بچین.** وقتی جعبه رسید، روی خود جعبه بزن. با حرکت ماوس جای میز را ببین و روی یک نقطهٔ سبز کلیک کن. اگر منصرف شدی «برگرداندن بسته» را بزن. بسته تا انتخاب بعدی می‌ماند.
 
-![سیم‌کشی](docs/wiring.png)
+۳. **کیس و مانیتور را بگذار.** صبر کن نصب میز تمام شود. هر جعبه را جداگانه بردار و روی جای مجازش روی میز بگذار.
 
-۴. در ترمینال از دکمه‌های فارسی استفاده کن یا دستور بنویس. برای اولین فروش به ترتیب دستورهای زیر را اجرا کن. بعد از آموزش صبر کن تا وضعیت READY شود.
+| پیام نیکا | انتخاب جای میز |
+| --- | --- |
+| ![پیام اول](docs/start.png) | ![انتخاب محل روی زمین](docs/place.png) |
 
-```text
-jobs
-accept 1
-train
-sell
-```
+۴. **روشن کن.** دو کابل برق و کابل تصویر را بین درگاه‌های هم‌نام وصل کن. می‌توانی دو سر هر کابل را به‌ترتیب کلیک کنی یا کابل را بکشی. دوباره رایانه را روشن کن.
 
-![ترمینال شبیه‌سازی‌شده](docs/terminal.png)
+۵. **روی مانیتور بزن.** در سفارش‌ها گلخانهٔ نیکا را انتخاب کن. برای بازی به تایپ دستور نیازی نداری.
 
-۵. با مودم متصل، دستور `db` یک درخواست پایگاه داده نشان می‌دهد. ستون بعد از WHERE را پیدا کن و برای همان ستون ایندکس بساز. مثلاً اگر ستون region بود، `index region` را بزن.
+۶. **مدل را آموزش بده.** با تنظیمات اولیه شروع کن. بعد از پایان آموزش، نتیجه را ببین و مدل را تحویل بده. اگر راه را گم کردی، به «خانه» برگرد و «راهنما» را بزن.
 
-۶. برای محیط گرافیکی، از «تجهیزات» وارد «گسترش خانه» شو و سیستم پیشرفته را بخر و نصب کن. برای میزبانی، خانه را گسترش بده، مودم و رک نصب کن، کابل شبکه را وصل کن و از مرکز داده سرور بخر. هر سرور به انتخاب تو درآمد اجاره یا سرعت آموزش می‌دهد.
+| اتصال کابل‌ها | اولین مشتری |
+| --- | --- |
+| ![پشت دستگاه‌ها](docs/wiring.png) | ![سفارش‌ها در ترمینال](docs/terminal.png) |
 
-![اتاق گسترش‌یافته](docs/lab.png)
+## با اولین درآمد چه بسازم؟
 
-## طراحی پردازنده
+- **پردازنده** — برای شروع ۸ هسته، ۳٫۲ گیگاهرتز، ۷ نانومتر و سوکت A را امتحان کن. طراحی ۲۰ دلار هزینه دارد. قیمت تولید را هم پیش از ساخت ببین. پردازنده را در کیس نصب کن.
+- **پایگاه داده** — مودم بخر و WAN را وصل کن. ستون بعد از `WHERE` را در درخواست پیدا کن و همان ستون را برای ایندکس انتخاب کن.
+- **مرکز داده** — با ارتقای Pro میزکار گرافیکی باز می‌شود. خانه را گسترش بده، رک نصب کن، LAN را وصل کن و سرور بخر. هر سرور می‌تواند مدل‌ها را سریع‌تر آموزش دهد یا درآمد اجاره بسازد.
 
-در «ساخت» تعداد هسته، فرکانس، فناوری و سوکت را مشخص کن. هزینهٔ طراحی ۲۰ دلار است و هزینهٔ تولید جدا حساب می‌شود. طرح هشت هسته‌ای با فرکانس ۳٫۲ گیگاهرتز، فناوری ۷ نانومتری و سوکت A روی سیستم اولیه جواب می‌دهد. برای نصب از «نمایش در کیس» استفاده کن.
-
-![طراحی تراشه](docs/chip.png)
+| چهار هسته | شانزده هسته |
+| --- | --- |
+| ![چهار هستهٔ بزرگ](docs/chip.png) | ![شانزده هستهٔ کوچک](docs/chip16.png) |
 
 ## Play in English
 
-Run the unsigned portable Windows x64 executable with OpenGL 3.3 support. Select English in the menu. Start in an empty slot with $750. Order a desk, PC kit and monitor from Supply. Choose the desk position before installation. Install the remaining deliveries when the desk is ready. Press Power on, patch both AC leads and HDMI by matching port codes, then boot again.
-
-Use the buttons or type the commands above. The game implements a simulated shell with a fixed command list. It cannot execute system commands. Try `status`, `tune`, `speed`, `discard`, `cancel`, `shop` and `upgrade`. For manual settings use `tune 3 2 1 6` for 30k examples, curated quality, a small model and six epochs.
-
-Install Wi-Fi and connect WAN for database work. Use `db`, then match the query column with `index region`, `index client` or `index sku`. Use Supply → Expansion to buy and install a Pro PC for the graphical desktop. Add rooms, racks and a LAN cable for server hosting.
+Download the [portable Windows x64 executable](https://github.com/Daronely/Silicon-Forge/releases/download/v0.4.0/SiliconForge.exe). It is unsigned and requires OpenGL 3.3. Choose English on the title screen, start in an empty slot and follow Nika’s message. Order the $440 starter kit. Click the desk box, then a highlighted spot. Once built, place the PC and monitor the same way. Power on, match both AC cables and HDMI, then boot again. Click the monitor to accept the greenhouse job, train and deliver. All commands have a button-driven path.
 
 | Control | Action |
 | --- | --- |
-| Left click | Select equipment, parts and ports |
+| Left click | Pick up a parcel, place it, select parts or connect ports |
 | Right drag or Q / E | Orbit |
 | Wheel / middle drag / R | Zoom / pan / reset |
-| 1 through 4 | Jobs, Train, Shop, Data center on desktop |
-| Esc / F11 | Back or pause / toggle fullscreen |
+| 1 to 4 on the Pro desktop | Jobs, Train, Shop, Data center |
+| Esc / F11 | Back or pause / fullscreen |
 
-Save updates the current slot. Menu → Save as copies the game to a different slot. Autosaves are in `%APPDATA%\Godot\app_userdata\Silicon Forge` under lab.json, lab2.json and lab3.json. Back up saves before updating. Loading a v0.1 or v0.2 save upgrades it to schema 3 and keeps desktop access. Delivery and construction account for time away on load. Training and rental income only advance during play.
+### ذخیره و بازیابی · Saves
+
+بازی خودکار ذخیره می‌شود. برای نگه‌داشتن نسخهٔ جدا، از منو در جایگاه دیگری ذخیره کن. پیش از به‌روزرسانی از پوشهٔ زیر کپی بگیر.
+
+`%APPDATA%\Godot\app_userdata\Silicon Forge\` contains `lab.json`, `lab2.json` and `lab3.json`. Older saves keep their progress. Start a new slot for the full introduction. Delivery and construction catch up on load. Training and rent advance during play. A carried parcel returns to its box on reload.
 
 ## Development
 
-Open project.godot in Godot 4.7.2 stable and press F5. Install matching official Windows templates before export.
+Open `project.godot` in Godot 4.7.2 stable and press F5. Install the matching export templates for Windows. The simulation runs locally with fictional workloads and no external AI service.
 
 ```sh
 godot --headless --import
@@ -69,6 +70,6 @@ mkdir -p build
 godot --headless --export-release Windows build/SiliconForge.exe
 ```
 
-The economy, network and AI workloads are local simulations. No backend or real machine learning is required. The Windows build was smoke-tested under Wine on Linux.
+[Contributor guide](AGENTS.md) · [AI handoff](PROMPT.md) · [Story](STORY.md) · [Simulation math](docs/simulation.md)
 
 [Godot](docs/GODOT-LICENSE.txt) · [Engine notices](https://godotengine.org/license/) · [Vazirmatn](docs/Vazirmatn-OFL.txt) · [IBM Plex Mono](docs/PlexMono-OFL.txt)

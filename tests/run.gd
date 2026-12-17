@@ -135,12 +135,32 @@ func test() -> void:
 	click(scene,"Slot 1")
 	if scene.page=="confirm": click(scene,"Replace")
 	check(scene.page=="home" and not scene.world.rig.visible,"new game")
-	click(scene,"Order & install")
-	for i in 4: scene.build_buttons[i].pressed.emit()
+	check(scene.welcome,"intro appears")
+	click(scene,"Show me")
+	click(scene,"Starter kit")
+	scene.go("market")
+	scene.build_buttons[3].pressed.emit()
 	scene._process(9)
-	scene.build_buttons[0].pressed.emit()
-	scene._process(7)
-	for i in [1,2,3]: scene.build_buttons[i].pressed.emit()
+	scene.go("home")
+	var parcel:Vector3=scene.world.packages[0]
+	var pointer:Vector2=scene.world.cam.unproject_position(parcel)
+	check(scene.world.package_at(pointer)==0,"pick crate on floor")
+	scene.world.picked.emit(0)
+	check(scene.page=="place" and scene.b.site.state[0]==Site.BOXED,"holding")
+	click(scene,"Put it back")
+	check(scene.b.site.state[0]==Site.BOXED and scene.b.cash==225,"cancel preserves package")
+	for item in [0,1,2,3]:
+		scene.world.picked.emit(item)
+		check(scene.page=="place","start placement %d"%item)
+		var spot:int=[4,1,1,0][item]
+		var location:Vector3=scene.world.markers[spot].global_position
+		var mouse:=InputEventMouseButton.new()
+		mouse.button_index=MOUSE_BUTTON_LEFT
+		mouse.position=scene.world.cam.unproject_position(location)
+		mouse.pressed=true
+		scene.world._unhandled_input(mouse)
+		check(scene.page=="home" and scene.b.site.state[item]==Site.BUILDING,"single click placement")
+		if item==0: scene._process(7)
 	scene._process(10)
 	check(scene.b.site.basic() and scene.b.cash==225,"delivery loop")
 	click(scene,"Power on")
@@ -159,15 +179,18 @@ func test() -> void:
 	check(OrderDatabase.execute(0,"region").matches==64,"hash index results")
 	check(ForgeConsole.run(scene.b,"status",false).contains("ONLINE"),"network status")
 	check(ForgeConsole.run(scene.b,"help | train",false).contains("jobs") and not scene.b.active,"commands isolated")
+	click(scene,"Client work")
 	click(scene,"Accept 1")
 	click(scene,"Train")
 	scene._process(10)
 	click(scene,"Deliver")
 	check(scene.b.sales==1 and scene.b.cash==545,"shell sale")
+	click(scene,"Spend my earnings")
 	click(scene,"Desktop upgrade")
 	scene.build_buttons[6].pressed.emit()
 	scene._process(10)
 	scene.build_buttons[6].pressed.emit()
+	scene.drop_off(6,0)
 	scene._process(9)
 	check(scene.b.site.gui() and scene.b.slots[3]==1,"desktop unlock")
 	scene.go("home")
@@ -196,7 +219,25 @@ func test() -> void:
 	click(scene,"Load game")
 	click(scene,"Slot 2")
 	check(scene.b.sales==2 and scene.save_id==2,"load other slot")
-	click(scene,"Build")
+	var from_disk:=Business.new()
+	check(Save.read_into(from_disk,scene.path(2)) and from_disk.sales==2,"autosave")
+	var custom:=Site.new()
+	custom.state[0]=Site.BOXED
+	check(not custom.put(0,-1) and custom.put(0,8),"validate location")
+	var restored:=Site.new()
+	check(restored.restore(JSON.parse_string(JSON.stringify(custom.pack()))) and restored.bench_offset()==custom.bench_offset(),"placement restored")
+
+	click(scene,"CPU design")
+	for k in 4:
+		scene.spec[0]=k
+		scene.refresh()
+		var drawn:=0
+		for child in scene.world.chip.get_children():
+			if str(child.name).begins_with("Core"): drawn+=1
+		check(drawn==(k+1)*4 and scene.world.die_count==drawn,"core layout %d"%k)
+		await process_frame
+	scene.spec[0]=1
+	scene.refresh()
 	click(scene,"Fabricate for")
 	click(scene,"Find in case")
 	check(scene.cpu_page==1,"locate custom")
@@ -206,6 +247,14 @@ func test() -> void:
 	scene.go("home")
 	click(scene,"روشن کردن")
 	check(scene.page=="brief","Persian UI")
+	scene.go("chip")
+	scene.go("market")
+	click(scene,"بازگشت")
+	check(scene.page=="chip","previous panel")
+	scene.go("home")
+	scene.b.cash+=37
+	scene._process(16)
+	check(Save.read_into(from_disk,scene.path(2)) and from_disk.cash==scene.b.cash,"periodic autosave")
 	for n in [1,2]: DirAccess.remove_absolute(scene.path(n))
 	scene.queue_free()
 	await process_frame
